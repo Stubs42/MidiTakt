@@ -119,15 +119,18 @@ button.bus { border-color: var(--bus-colour, hsl(300 40% 40%)); color: var(--tex
 .mtitle { font-weight: 600; }
 .mrole { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
 .mbody { position: relative; display: flex; gap: 6px; padding: 8px 6px; flex: 1; }
-/* the slots area and the knobs fill the fixed height of the module body from the top down and then start a new column */
-.ins { display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: var(--w-gap); height: var(--w-body); }
+/* the slots area and the knobs fill the fixed height of the module body from the top down and then start a new column. Laid out as lines of a vertical writing mode, not as a
+   column flexbox that wraps: WebKit (every browser on an iPad) made such a column box one column wide and let the others spill over the fields and out of the module. What is
+   in them is written as usual again */
+.ins > *, .outcols > *, .knobs > * { writing-mode: horizontal-tb; }
+.ins { display: flex; writing-mode: vertical-lr; flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: var(--w-gap); height: var(--w-body); }
 /* slots in pairs (a Count's count n | cycles n): two in a row, filled row by row */
-.ins.pairs { display: grid; grid-auto-rows: min-content; align-content: start; }
+.ins.pairs { display: grid; writing-mode: horizontal-tb; grid-auto-rows: min-content; align-content: start; }
 .kbreak { flex: 0 0 100%; width: 0; }
 /* the outputs appear only in connect mode, as a panel over the card so nothing moves */
 /* the output slots of a module, while a connection is made: an overlay over the slots area at the right of the body, as high as the slots area and in line with it (the header stays visible); it covers what is below and never resizes the module; thin border on its left; columns of slots from the right */
 .outs { position: absolute; top: 8px; right: 0; z-index: 5; box-sizing: border-box; padding: 0 6px 0 0; height: var(--w-body); background: var(--panel2); border-left: 1px solid var(--line); box-shadow: -6px 0 12px rgba(0,0,0,.3); }
-.outcols { display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; height: var(--w-body); }
+.outcols { display: flex; writing-mode: vertical-lr; flex-direction: row; flex-wrap: wrap; align-content: flex-start; height: var(--w-body); }
 .outs[hidden] { display: none; }
 /* the overlay of the outputs stops where the column of the rows of a MIDI in begins; the column looks like the overlay while outputs are picked */
 .mod .outs { right: var(--rows-w, 0px); }
@@ -140,7 +143,7 @@ button.bus { border-color: var(--bus-colour, hsl(300 40% 40%)); color: var(--tex
 .strip:not(.connecting) .outscol .sock.out { opacity: 1; cursor: context-menu; }
 .rowscol.asouts { background: var(--panel2); border-left: 1px solid var(--line); }
 .sock.out:not(.cand) { opacity: .45; cursor: default; }
-.knobs { display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: var(--w-gap); height: var(--w-body); padding: 0 6px; }
+.knobs { display: flex; writing-mode: vertical-lr; flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: var(--w-gap); height: var(--w-body); padding: 0 6px; }
 .pubrow { display: flex; gap: 2px; align-items: center; }
 button.pubgrip { width: calc(var(--u) * 2); min-height: 0; height: calc(var(--u) * 3); padding: 0; border: 0; background: transparent; color: var(--dim); cursor: grab; touch-action: none; }
 button.pubgrip:hover, button.pubgrip:focus-visible { color: var(--text); }
@@ -438,7 +441,7 @@ button.learnbtn { margin-top: 6px; width: 100%; }
 button.learnbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* the parameter area of a module with a layout is a grid of 4 x 5 u units; each widget sits in its place */
-.knobs.grid { display: grid; flex-direction: initial; flex-wrap: initial; padding: 0; }
+.knobs.grid { display: grid; writing-mode: horizontal-tb; flex-direction: initial; flex-wrap: initial; padding: 0; }
 .w-cell.button { cursor: pointer; align-self: center; }
 /* a button on the height of the circle of a knob: one line for its name, so that the place of its box can be worked out */
 .w-cell.button.onarc .b-name { line-height: 1; }
