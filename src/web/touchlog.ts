@@ -73,4 +73,12 @@ export function installTouchLog(win: Window): void {
       show();
     }, { capture: true, passive: true });
   }
+  // the touch events too: they list the fingers still on the screen (with three fingers iPadOS stops sending pointer events for some of them)
+  for (const type of ["touchstart", "touchend", "touchcancel"]) {
+    win.addEventListener(type, (e) => {
+      const ev = e as TouchEvent;
+      log!.add(`${type.padEnd(11)} ${ev.changedTouches.length} changed · ${ev.touches.length} on the screen`, null, false);
+      show();
+    }, { capture: true, passive: true });
+  }
 }

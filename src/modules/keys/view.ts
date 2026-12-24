@@ -242,15 +242,21 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   };
   // a finger's end is heard on the whole page (wherever it comes up), and a first finger down anywhere lets go of keys whose lift was never heard; a keyboard that is
   // gone stops listening (the one drawn after it has its fingers)
-  const onPage = (ev: PointerEvent): void => {
+  // With three fingers iPadOS stops sending pointer events for some of them, their lift included; its touch events list the fingers
+  // still on the screen at every lift, and a held finger none of them is came up.
+  const PAGE_EVENTS = ["pointerdown", "pointerup", "pointercancel", "touchend", "touchcancel"];
+  const onPage = (ev: Event): void => {
     if (!cv.isConnected) {
-      for (const t of ["pointerdown", "pointerup", "pointercancel"]) document.removeEventListener(t, onPage as EventListener, true);
+      for (const t of PAGE_EVENTS) document.removeEventListener(t, onPage, true);
       return;
     }
-    if (ev.type === "pointerdown") for (const note of playing.down(ev.isPrimary)) put("held", note, 0);
-    else release(ev.pointerId);
+    if (ev.type === "touchend" || ev.type === "touchcancel") {
+      const on = Array.from((ev as TouchEvent).touches, (t) => ({ x: t.clientX, y: t.clientY }));
+      for (const note of playing.lifted(on)) put("held", note, 0);
+    } else if (ev.type === "pointerdown") for (const note of playing.down((ev as PointerEvent).isPrimary)) put("held", note, 0);
+    else release((ev as PointerEvent).pointerId);
   };
-  for (const t of ["pointerdown", "pointerup", "pointercancel"]) document.addEventListener(t, onPage as EventListener, true);
+  for (const t of PAGE_EVENTS) document.addEventListener(t, onPage, { capture: true, passive: true });
   cv.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0) return;
     // the keyboard is the display's: the Track does not pan under it
@@ -273,7 +279,7 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
       host.apply(setKey(host.chain(), m.id, "latched", k.note, 0), "");
       return;
     }
-    playing.set(ev.pointerId, k.note);
+    playing.set(ev.pointerId, k.note, ev.clientX, ev.clientY);
     try {
       cv.setPointerCapture(ev.pointerId);
     } catch {
@@ -301,12 +307,13 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   cv.addEventListener("pointermove", (ev) => {
     const { x, y } = local(ev);
     showTip(x, y, ev);
+    playing.at(ev.pointerId, ev.clientX, ev.clientY);
     const now = playing.get(ev.pointerId);
     if (now === undefined) return;
     const k = hit(x, y);
     if (!k || k.note === now) return;
     put("held", now, 0);
-    playing.set(ev.pointerId, k.note);
+    playing.set(ev.pointerId, k.note, ev.clientX, ev.clientY);
     put("held", k.note, k.vel);
   });
 

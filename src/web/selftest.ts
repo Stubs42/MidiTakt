@@ -4290,6 +4290,22 @@ export async function run(api: RackApi): Promise<void> {
         const redrawn = kv() !== before;
         fp(document.body, "pointerup", 35, kx, ky, true);
         check("a key held while the Track is drawn anew is let go when the finger comes up", redrawn && tab("held")[52] === 0, `${redrawn} ${tab("held")[52]}`);
+        // three fingers: iPadOS stops sending the pointer events of some (their lift too); its touch events list the fingers still on the screen, and the keys of the others go
+        {
+          const xs = [0.5, 2.5, 4.5].map((w) => kb.left + (kb.width / whites) * w);
+          xs.forEach((x, i) => fp(kv(), "pointerdown", 41 + i, x, ky, i === 0));
+          const all = [48, 52, 55].map((n) => tab("held")[n]).join(" ");
+          // the lift of 41 and 42 never comes; 43 is still down
+          const t43 = new Touch({ identifier: 3, target: kv(), clientX: xs[2], clientY: ky });
+          document.body.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [t43], changedTouches: [] }));
+          const after = [48, 52, 55].map((n) => tab("held")[n]).join(" ");
+          check("three fingers whose lifts were lost: the touch events say which are still on the screen, the keys of the others are let go", all === "100 100 100" && after === "0 0 100", `${all} → ${after}`);
+          fp(document.body, "pointerup", 43, xs[2], ky, false);
+          check("and the last one goes with its own lift", tab("held")[55] === 0, String(tab("held")[55]));
+          // (the page's other touch helpers hear the lost lifts)
+          fp(document.body, "pointerup", 41, xs[0], ky, true);
+          fp(document.body, "pointerup", 42, xs[1], ky, false);
+        }
         // the same for the keys of Scale (the key widget)
         first().view.setChain({ ...addModule(emptyChain(), "scale", 0), track: saved.track });
         const sk = (): HTMLElement => card("Scale").querySelector<HTMLElement>(`.w-cell.key[data-key="k1"]`)!;
