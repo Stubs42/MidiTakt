@@ -13,8 +13,9 @@ export interface ZoomHooks {
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Listen for pinch and Ctrl+wheel on the rack. */
-export function installGestures(rack: HTMLElement, zoom: ZoomHooks): void {
+/** Listen for pinch and Ctrl+wheel on the rack. A finger comes up wherever it is (on a menu over the rack, on an element redrawn meanwhile): its end is heard on the
+ * whole page, `doc`; a first finger down again forgets any whose end was not heard at all, so one finger alone never pinches. */
+export function installGestures(rack: HTMLElement, zoom: ZoomHooks, doc: EventTarget = document): void {
   const touches = new Map<number, { x: number; y: number }>();
   let d0 = 0;
   let u0 = 0;
@@ -29,6 +30,10 @@ export function installGestures(rack: HTMLElement, zoom: ZoomHooks): void {
   };
   rack.addEventListener("pointerdown", (ev) => {
     if (ev.pointerType !== "touch") return;
+    if (ev.isPrimary) {
+      touches.clear();
+      gesture.pinching = false;
+    }
     touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (touches.size === 2) {
       const [a, b] = [...touches.values()];
@@ -48,8 +53,8 @@ export function installGestures(rack: HTMLElement, zoom: ZoomHooks): void {
       ev.preventDefault();
     }
   }, true);
-  rack.addEventListener("pointerup", end, true);
-  rack.addEventListener("pointercancel", end, true);
+  doc.addEventListener("pointerup", end as EventListener, true);
+  doc.addEventListener("pointercancel", end as EventListener, true);
   rack.addEventListener("wheel", (ev) => {
     if (!ev.ctrlKey) return;
     ev.preventDefault();
