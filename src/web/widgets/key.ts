@@ -36,6 +36,8 @@ export function keyWidget(view: KeyView, on: KeyHandlers): { el: HTMLElement } {
     h("div", { class: "k-face" }, ...(view.label !== undefined ? [h("span", { class: "k-label", text: view.label })] : [])),
     ...ext.map((e) => h("div", { class: `k-ext ${e}` })));
   if (on.down) {
+    // a key that is played claims its touches (Safari's own gestures with three fingers took fingers away from the page: src/modules/keys/view.ts)
+    el.addEventListener("touchstart", (ev) => ev.preventDefault(), { passive: false });
     el.addEventListener("pointerdown", (ev) => {
       if (ev.button !== 0) return;
       // (a press on the text of the key is the text's)

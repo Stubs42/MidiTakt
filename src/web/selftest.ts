@@ -4315,6 +4315,12 @@ export async function run(api: RackApi): Promise<void> {
         document.querySelector<HTMLElement>(".rackhead button.panic")?.click();
         check("Panic lets go of a key held by hand (a finger whose lift never came)", heldBefore === 100 && tab("held")[52] === 0, `${heldBefore} → ${tab("held")[52]}`);
         fp(document.body, "pointerup", 45, kx, ky, true);
+        // the keyboard claims its touches (Safari's own gestures with three fingers took fingers away from the page, nothing said)
+        {
+          const ts = new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [], changedTouches: [] });
+          kv().dispatchEvent(ts);
+          check("a touch on the keyboard is claimed (touchstart default prevented)", ts.defaultPrevented);
+        }
         // the same for the keys of Scale (the key widget)
         first().view.setChain({ ...addModule(emptyChain(), "scale", 0), track: saved.track });
         const sk = (): HTMLElement => card("Scale").querySelector<HTMLElement>(`.w-cell.key[data-key="k1"]`)!;
@@ -4327,6 +4333,11 @@ export async function run(api: RackApi): Promise<void> {
         const sRedrawn = sk() !== skBefore;
         fp(document.body, "pointerup", 36, sr.left + sr.width / 2, sr.bottom - 3, true);
         check("a key of Scale held while the Track is drawn anew is let go when the finger comes up", heldPc >= 0 && sRedrawn && stab().every((v) => v === 0), `${heldPc} ${sRedrawn} ${stab().join("")}`);
+        {
+          const ts = new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [], changedTouches: [] });
+          sk().dispatchEvent(ts);
+          check("a touch on a key of Scale is claimed (touchstart default prevented)", ts.defaultPrevented);
+        }
         fp(sk(), "pointerdown", 46, sr.left + sr.width / 2, sr.bottom - 3, true);
         const sBefore = stab()[1];
         document.querySelector<HTMLElement>(".rackhead button.panic")?.click();

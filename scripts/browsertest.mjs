@@ -20,7 +20,7 @@ const server = spawn(process.execPath, ["scripts/serve.mjs"], { env: { ...proces
 await new Promise((r) => setTimeout(r, 700));
 // a fresh profile, so a browser that is already running cannot swallow the command
 const profile = mkdtempSync(join(tmpdir(), "miditakt-test-"));
-const r = spawnSync(browser, ["--headless=new", "--disable-gpu", `--user-data-dir=${profile}`, "--virtual-time-budget=150000", "--dump-dom", `http://127.0.0.1:8089/#selftest${process.env.MENUS ? "&menus" : ""}`], { encoding: "utf8" });
+const r = spawnSync(browser, ["--headless=new", "--disable-gpu", `--user-data-dir=${profile}`, "--virtual-time-budget=300000", "--dump-dom", `http://127.0.0.1:8089/#selftest${process.env.MENUS ? "&menus" : ""}`], { encoding: "utf8" });
 server.kill();
 rmSync(profile, { recursive: true, force: true });
 const m = /<pre id="selftest">([\s\S]*?)<\/pre>/.exec(r.stdout ?? "");

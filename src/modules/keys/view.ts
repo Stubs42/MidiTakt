@@ -267,6 +267,9 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
       if (v > 0) put("held", n, 0);
     });
   });
+  // the keyboard claims its touches: with a third finger Safari on the iPad took fingers away from the page for gestures of its own (text editing), and the page heard
+  // nothing more of them, not even their lift — their keys hung; the pointer events still come
+  cv.addEventListener("touchstart", (ev) => ev.preventDefault(), { passive: false });
   cv.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0) return;
     // the keyboard is the display's: the Track does not pan under it
