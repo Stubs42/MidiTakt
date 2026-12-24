@@ -32,7 +32,7 @@ nav.site .home { display: flex; align-items: center; gap: 10px; font-size: 21px;
 /* the mark: four steps of a sequencer */
 .mark { display: inline-flex; align-items: flex-end; gap: 2px; width: 28px; height: 28px; padding: 5px; border-radius: 8px; background: var(--grad); box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 45%, transparent); }
 .mark i { flex: 1; background: rgba(255, 255, 255, .92); border-radius: 1px; }
-.mark i:nth-child(1) { height: 45%; } .mark i:nth-child(2) { height: 100%; } .mark i:nth-child(3) { height: 65%; } .mark i:nth-child(4) { height: 30%; }
+.mark i:nth-child(1) { height: 45%; } .mark i:nth-child(2) { height: 100%; background: var(--focus); } .mark i:nth-child(3) { height: 65%; } .mark i:nth-child(4) { height: 30%; }
 /* the parts, their pages indented under them, and in The modules the groups, their modules indented once more */
 nav.site .part-title { display: flex; align-items: center; gap: 8px; margin: 22px 6px 6px; color: var(--text); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; }
 nav.site .part-title::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--grad); }

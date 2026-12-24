@@ -52,7 +52,7 @@ export interface Knob {
   /** what the number of the knob is followed by, exactly as typed (a Knobs knob, `/16` or ` ms`); in place of `unit` */
   suffix?: string;
   unit?: string;
-  /** fixed by the module definition (SPEC: all knobs connectable for now) */
+  /** fixed by the module definition (all knobs connectable for now) */
   connectable: boolean;
   /** the knob only applies when the choice of its module has one of these options (stride: not for random), or when another knob of the module is above a value (the curve of the pan: only with a pan) */
   when?: { choice: string; values: number[] } | { knob: string; above: number };

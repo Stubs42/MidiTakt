@@ -25,7 +25,7 @@ if (process.env.ENGINE === "server" && !process.env.MIDITAKT_CHILD) {
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..", "web");
 const port = Number(process.env.PORT ?? 8070);
 const host = process.env.HOST ?? "127.0.0.1";
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".map": "application/json" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".map": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
 
 // LIVE=1 (npm run dev): the page reloads itself when something in web/ changes
 const live = process.env.LIVE === "1";
