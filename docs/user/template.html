@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · {{name}}</title>
+<link rel="stylesheet" href="{{root}}docs.css">
+</head>
+<body>
+<input type="checkbox" id="nav-open" class="nav-open" aria-label="contents">
+<label for="nav-open" class="nav-button">Contents</label>
+<nav class="site" aria-label="contents"><a class="home" href="{{root}}index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{name}}</a>{{nav}}</nav>
+<script>
+// the list at the side keeps where it was scrolled from page to page, and shows the page you are on
+(() => {
+  const nav = document.querySelector("nav.site"), key = "docs-nav-scroll";
+  try { const y = sessionStorage.getItem(key); if (y !== null) nav.scrollTop = Number(y); } catch {}
+  const here = nav.querySelector("a.here");
+  if (here) {
+    const r = here.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top + 40 || r.bottom > n.bottom - 40) here.scrollIntoView({ block: "center" });
+  }
+  addEventListener("pagehide", () => { try { sessionStorage.setItem(key, String(nav.scrollTop)); } catch {} });
+})();
+</script>
+<main class="page">
+<header class="page-head"><p class="kicker">{{part}}</p><h1>{{title}}</h1></header>
+<nav class="toc" aria-label="on this page">{{toc}}</nav>
+{{content}}
+<footer class="steps">{{prev}}{{next}}</footer>
+</main>
+</body>
+</html>

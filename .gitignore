@@ -1,0 +1,5 @@
+node_modules/
+web/dist/
+web/docs/**/*.html
+web/docs/*.html
+/downloads

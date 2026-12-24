@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<!-- The origin the engine frame comes from: one of its own, so the browser runs MIDI and time on a thread of their own. A deployment names it here: a host[:port] takes the frame
+     from the same folder as this page (e.g. engine.example.com, which serves this same folder), a URL that ends in "/" from that folder (e.g. https://someone.github.io/MidiTakt/). It can also be
+     given in the URL (?engine=…). Empty: the other name of this machine (localhost for 127.0.0.1 and back), which the dev server has. -->
+<meta name="miditakt-engine" content="">
+<title>MidiTakt</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<noscript>This app needs JavaScript and a Chromium browser with Web MIDI.</noscript>
+<script type="module" src="dist/web/app.js"></script>
+</body>
+</html>

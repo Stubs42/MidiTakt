@@ -1,0 +1,55 @@
+# Running {{name}}
+
+{{name}} runs on your own computer: a small server, started from a terminal, gives the app to your browser. Nothing goes to the internet.
+
+## The first time
+
+You need **Node.js** 24 or newer and **git**. Then, in a terminal:
+
+```
+git clone <the address of {{name}}'s repository> {{name}}
+cd {{name}}
+npm install
+```
+
+`npm install` fetches what {{name}} needs, once. (An install script for Windows and Linux will do these steps for you later.)
+
+## Starting it
+
+In the folder `{{name}}`:
+
+```
+ENGINE=server npm run app
+```
+
+On Windows, in PowerShell: `$env:ENGINE="server"; npm run app`.
+
+Then open **http://127.0.0.1:8070/** in Chrome, Edge or Brave. The header shows `MIDI ✓` and how many inputs and outputs it found.
+
+`ENGINE=server` lets the server play the MIDI, not the browser. It is steadier: a busy page cannot make the notes stumble, and the music goes on when you reload or close the tab. On Windows it is a must: Chrome can freeze when a USB device is unplugged while it does the MIDI itself.
+
+- **Stop** {{name}} with **Ctrl+C** in its terminal.
+- **Restart server** in the header ends the server and starts it again, for example when a device that was switched off does not come back.
+- After you update {{name}} (a `git pull`), stop it and start it again.
+
+> **Note** Without `ENGINE=server` the MIDI runs in the browser. Chrome then asks once whether the page may use MIDI devices: allow it. If you said no, click the icon left of the address and allow MIDI there.
+
+## Other port
+
+`PORT=8090 ENGINE=server npm run app` uses the port 8090 instead of 8070.
+
+## Several screens
+
+One computer runs {{name}}, and other screens (a laptop, a tablet) show the same project and play along. Start it so the others can reach it:
+
+```
+HOST=0.0.0.0 ENGINE=server npm run app
+```
+
+On another screen open **http://<the address of the first computer>:8070/** (on Linux `hostname -I` shows the address). A change on one screen shows on all. Each screen has its own undo, and its own view of folded modules.
+
+A device plugged into another screen can join the patch too: **Project ▸ Remote devices**. Chrome gives MIDI to a page from another computer only when you name that address once in `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (for example `http://192.168.1.20:8070`), then restart Chrome.
+
+## Your projects
+
+**Project ▾ › Save** (Ctrl+S) saves the project as a file, **Open** (Ctrl+O) opens one. The server also keeps the project it plays, so a reload or a second screen finds it as it is. **Project ▾ › Application › Projects folder…** picks the folder the file dialogs start in.

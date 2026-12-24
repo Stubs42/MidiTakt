@@ -1,0 +1,29 @@
+{
+  "name": "miditakt",
+  "private": true,
+  "type": "module",
+  "description": "MidiTakt: a MIDI sequencer and modulation rack",
+  "scripts": {
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.web.json && node scripts/copy-data.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/docs.ts",
+    "docs:pictures": "npm run build && node scripts/docspictures.mjs && npm run build",
+    "engine-host": "node scripts/set-engine-host.mjs",
+    "serve": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/serve.mjs",
+    "browsertest": "npm run build && node scripts/browsertest.mjs",
+    "app": "npm run build && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/serve.mjs",
+    "dev": "npm run build && node scripts/dev.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@julusian/midi": "^3.9.0"
+  },
+  "optionalDependencies": {
+    "koffi": "3.3.8"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Dieter Stubler"
+}

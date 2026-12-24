@@ -1,0 +1,10 @@
+[
+  { "at": 100, "midi": [145, 60, 100], "port": "Synth A USB-C In 1" },
+  { "at": 130, "midi": [129, 60, 0], "port": "Synth A USB-C In 1" },
+  { "at": 400, "midi": [145, 64, 100], "port": "Synth A USB-C In 1" },
+  { "at": 430, "midi": [129, 64, 0], "port": "Synth A USB-C In 1" },
+  { "at": 700, "midi": [145, 67, 100], "port": "Synth A USB-C In 1" },
+  { "at": 730, "midi": [129, 67, 0], "port": "Synth A USB-C In 1" },
+  { "at": 1500, "transport": "stop" },
+  { "at": 1600, "transport": "start" }
+]
