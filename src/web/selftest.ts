@@ -158,6 +158,16 @@ export async function run(api: RackApi): Promise<void> {
     check("Enter renames the Track", api.rows()[1].name === "Bass" && nm(1) === "Bass" && api.project().strips[1].name === "Bass" && api.project().strips[1].chain.track === "Bass");
     rename(1, "Track 1");
     check("two Tracks cannot have the same name", api.rows()[1].name === "Bass" && nm(1) === "Bass");
+    {
+      // a touch in one Track leaves another Track with nothing selected as it is: a redraw took the keyboard away from under a finger playing on it
+      const [first, second] = api.rows();
+      first.view.clearSelection();
+      // (what the Track draws: the one child of its view's root, whatever modules it has at this point)
+      const before = first.view.el.firstElementChild;
+      second.el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 91, pointerType: "touch" }));
+      second.el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 91, pointerType: "touch" }));
+      check("a touch in another Track does not draw a Track with nothing selected anew", !!before && before.isConnected);
+    }
     // Shift + drag on the name column moves the Track: it follows the pointer, the others make room
     if (api.rows().length >= 2) {
       const names0 = api.rows().map((r) => r.name).join();

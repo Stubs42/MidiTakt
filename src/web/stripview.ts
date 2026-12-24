@@ -3588,6 +3588,8 @@ return {
     rerender();
   },
   clearSelection: () => {
+    // (nothing selected: nothing to draw — a redraw would take the canvas away from under a finger playing on it)
+    if (st.sel.size === 0) return;
     st.sel.clear();
     rerender();
   },
