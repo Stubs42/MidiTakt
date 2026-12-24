@@ -95,3 +95,9 @@ test("a module with pages shows a picture of every page, each named under it (Dr
   assert.match(d, /<figcaption>map<\/figcaption>.*<figcaption>gate<\/figcaption>.*<figcaption>curve<\/figcaption>.*<figcaption>heat<\/figcaption>/s);
   assert.ok(!site.get("modules/turing.html")!.includes("figcaption"), "one page, no caption");
 });
+
+test("the start page lists the modules under their part, by group, as the nav does", () => {
+  const main = /<main>([\s\S]*)<\/main>/.exec(buildSite(src(BASE), TEMPLATE, new Map()).get("index.html")!)![1];
+  assert.match(main, /<h3[^>]*>Sources<\/h3>\s*<ul>.*href="modules\/clock.html"/s, main);
+  assert.match(main, /Processors.*Modulators.*Outputs/s);
+});

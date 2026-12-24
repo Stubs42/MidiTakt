@@ -55,6 +55,14 @@ function entries(sources: Map<string, string>): Entry[] {
   return list;
 }
 
+/** index.md with the modules' part filled in: a `### group` and its modules' links each */
+function withModules(text: string, nav: Entry[]): string {
+  const groups = new Map<string, Entry[]>();
+  for (const e of nav) if (e.part === MODULES_PART && e.group) groups.set(e.group, [...(groups.get(e.group) ?? []), e]);
+  const list = [...groups].map(([g, es]) => `### ${g}\n${es.map((e) => `- [${e.title}](${e.path})`).join("\n")}\n`).join("\n");
+  return text.replace(new RegExp(`^##\\s+${MODULES_PART}\\s*$`, "m"), (h) => `${h}\n\n${list}`);
+}
+
 /** a page's source: written, or made for a module that has none yet */
 function source(sources: Map<string, string>, p: string): string | undefined {
   const s = sources.get(p);
@@ -138,6 +146,9 @@ export function buildSite(given: Map<string, string>, givenTemplate: string, pic
   const sources = new Map([...given].map(([p, text]) => [p, named(text)]));
   const template = named(givenTemplate);
   const nav = entries(sources);
+  // the start page lists the modules under their part as the nav does: by group, from the module definitions
+  const start = sources.get("index.md");
+  if (start !== undefined) sources.set("index.md", withModules(start, nav));
   const order = ["index.md", ...nav.map((e) => e.path).filter((p) => p !== "index.md")];
   const titleOf = (p: string): string => nav.find((e) => e.path === p)?.title ?? markdown(source(sources, p) ?? "", linkOf).title;
   const out = new Map<string, string>();

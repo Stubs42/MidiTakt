@@ -69,6 +69,9 @@ main.page p > img { display: block; border-radius: 10px; border: 1px solid var(-
 main.page ol, main.page ul { padding-left: 1.4em; }
 main.page li { margin: .2em 0; }
 main.page li::marker { color: var(--accent); }
+/* the start page's list of the modules (built from the modules): each group's modules in columns */
+main.page h2#the-modules ~ h3 + ul { columns: 4 12em; column-gap: 2em; }
+main.page h2#the-modules ~ h3 + ul li { break-inside: avoid; margin: 0; padding: .1em 0; }
 main.page ol > li::marker { font-weight: 700; }
 
 /* on this page */
