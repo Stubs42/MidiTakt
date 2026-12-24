@@ -22,6 +22,8 @@ In the folder:
 
 It checks Node.js, fetches what MidiTakt needs (`npm ci`) and builds it (`npm run build`). Run it again after every update of the folder (`git pull`, or a new zip).
 
+The two packages for MIDI (`@julusian/midi` and `koffi`) run an install step of their own; `package.json` allows exactly these versions (`allowScripts`). If you update either of them yourself, npm asks again: run `npm install-scripts approve --all` once.
+
 ## 4. Start
 
 - **Linux:** `./start.sh`

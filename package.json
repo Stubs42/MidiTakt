@@ -24,6 +24,10 @@
   "optionalDependencies": {
     "koffi": "3.3.8"
   },
+  "allowScripts": {
+    "@julusian/midi@3.9.0": true,
+    "koffi@3.3.8": true
+  },
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": "Dieter Stubler"
 }
