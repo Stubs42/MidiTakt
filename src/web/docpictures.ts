@@ -56,6 +56,8 @@ export async function run(api: RackApi): Promise<void> {
     });
   });
   api.remote({ name: "Pictures", settings: {}, strips });
+  // a picture shows the module alone: its colour bar is drawn in the line's grey (the modules here all have the one default hue, a blue line on every picture)
+  document.documentElement.classList.add("docpictures");
   for (let k = 0; k < 4; k++) await frame();
   window.docPictures = api.rows().map((r, i) => ({ type: r.view.chain().modules[0]?.type ?? "", id: r.view.chain().modules[0]?.id ?? "", name: names[i] ?? "" })).filter((x) => x.type && x.name);
 }

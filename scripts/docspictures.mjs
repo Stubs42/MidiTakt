@@ -90,7 +90,8 @@ for (const { type, id: mid, name } of list) {
     console.error(`no module on the page: ${type}`);
     continue;
   }
-  const pad = 4;
+  // (the module alone: a margin took in the Track's colour column at the left and the colour bar of the module of the next Track below)
+  const pad = 0;
   const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.w + 2 * pad, height: box.h + 2 * pad, scale: 1 } });
   writeFileSync(join(OUT, `${name}.png`), Buffer.from(shot.result.data, "base64"));
   n++;
