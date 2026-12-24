@@ -4283,6 +4283,26 @@ export async function run(api: RackApi): Promise<void> {
         fp(document.body, "pointerup", 34, kx2, ky, false);
         fp(document.body, "pointerup", 33, kx, ky, true);
         check("and both let go", tab("held")[52] === 0 && tab("held")[55] === 0, `${tab("held")[52]} ${tab("held")[55]}`);
+        // a key held while the Track is drawn anew (a short tap of a second finger on a slot): the new keyboard takes over the finger and hears its lift
+        const before = kv();
+        fp(kv(), "pointerdown", 35, kx, ky, true);
+        first().view.setChain({ ...first().view.chain() });
+        const redrawn = kv() !== before;
+        fp(document.body, "pointerup", 35, kx, ky, true);
+        check("a key held while the Track is drawn anew is let go when the finger comes up", redrawn && tab("held")[52] === 0, `${redrawn} ${tab("held")[52]}`);
+        // the same for the keys of Scale (the key widget)
+        first().view.setChain({ ...addModule(emptyChain(), "scale", 0), track: saved.track });
+        const sk = (): HTMLElement => card("Scale").querySelector<HTMLElement>(`.w-cell.key[data-key="k1"]`)!;
+        const sr = sk().getBoundingClientRect();
+        const skBefore = sk();
+        const stab = (): number[] => first().view.chain().modules[0].tables?.held ?? [];
+        fp(sk(), "pointerdown", 36, sr.left + sr.width / 2, sr.bottom - 3, true);
+        const heldPc = stab().findIndex((v) => v > 0);
+        first().view.setChain({ ...first().view.chain() });
+        const sRedrawn = sk() !== skBefore;
+        fp(document.body, "pointerup", 36, sr.left + sr.width / 2, sr.bottom - 3, true);
+        check("a key of Scale held while the Track is drawn anew is let go when the finger comes up", heldPc >= 0 && sRedrawn && stab().every((v) => v === 0), `${heldPc} ${sRedrawn} ${stab().join("")}`);
+        first().view.setChain({ ...addModule(emptyChain(), "keys", 0), track: saved.track });
         await new Promise((r) => setTimeout(r, 150));
       }
       // a long press (any timer it starts is run by hand) does not latch the key: latch mode in the menu is the latch for a finger

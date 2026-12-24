@@ -1,6 +1,6 @@
-// The fingers (or the mouse) that hold something down, by pointer id: a key of the Keys module while it is played. iPadOS does not always report a finger's lift when
-// a second finger was on the screen meanwhile (the key stayed down); a first finger down again means no finger is on the screen, so anything still held
-// was let go unheard and is given back to let go — the same rule as the pinch (src/web/gesture.ts).
+// The fingers (or the mouse) that hold something down, by pointer id: a key of the Keys module while it is played. They belong to the module, not to one drawing of it:
+// a Track drawn anew while a key is held (a short tap of a second finger on a slot) hands them to the new keyboard, which hears their lift. A first
+// finger down again means no finger is on the screen, so anything still held was let go unheard and is given back to let go — the same rule as the pinch.
 
 export class Fingers<T> {
   private held = new Map<number, T>();

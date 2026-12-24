@@ -84,6 +84,9 @@ function octaveButtons(mi: number, m: Module, id: string, host: RowHost): Module
   return { el: c.el, set: () => undefined };
 }
 
+/** the fingers on each Keys module (Track id / module id) */
+const fingersOf = new Map<string, Fingers<number>>();
+
 export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, host: RowHost): ModuleDisplay {
   if (id === "octave") return octaveButtons(mi, m, id, host);
   const unit = theme.grid.unit;
@@ -228,14 +231,17 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     paint();
   };
 
-  // each pointer plays one key while it is down (moving over the keys plays them one after the other)
-  const playing = new Fingers<number>();
+  // each pointer plays one key while it is down (moving over the keys plays them one after the other); the fingers are the module's, not this drawing's: a Track drawn
+  // anew while a key is held (a short tap of a second finger on a slot) gives them to the new keyboard, which hears their lift
+  const fingerKey = `${host.trackId()}/${m.id}`;
+  const playing = fingersOf.get(fingerKey) ?? new Fingers<number>();
+  fingersOf.set(fingerKey, playing);
   const release = (pointer: number): void => {
     const note = playing.up(pointer);
     if (note !== undefined) put("held", note, 0);
   };
-  // a finger's end is heard on the whole page (wherever it comes up), and a first finger down anywhere lets go of the keys whose lift iPadOS never reported (a second
-  // finger on the screen meanwhile: the key stayed down); a keyboard that is gone stops listening
+  // a finger's end is heard on the whole page (wherever it comes up), and a first finger down anywhere lets go of keys whose lift was never heard; a keyboard that is
+  // gone stops listening (the one drawn after it has its fingers)
   const onPage = (ev: PointerEvent): void => {
     if (!cv.isConnected) {
       for (const t of ["pointerdown", "pointerup", "pointercancel"]) document.removeEventListener(t, onPage as EventListener, true);

@@ -43,10 +43,19 @@ export function keyWidget(view: KeyView, on: KeyHandlers): { el: HTMLElement } {
       // a second finger of a pinch (the first one was elsewhere) is no key (src/web/gesture.ts)
       if (gesture.pinching) return;
       on.down!(ev);
+      // the lift of this finger is heard on the whole page: a Track drawn anew while the key is held (a short tap of a second finger on a slot) takes this key away,
+      // and its lift would go nowhere
+      const id = ev.pointerId;
+      const doc = el.ownerDocument;
+      const end = (e: Event): void => {
+        if ((e as PointerEvent).pointerId !== id) return;
+        doc.removeEventListener("pointerup", end, true);
+        doc.removeEventListener("pointercancel", end, true);
+        on.up?.(e as PointerEvent);
+      };
+      doc.addEventListener("pointerup", end, true);
+      doc.addEventListener("pointercancel", end, true);
     });
-    const up = (ev: PointerEvent): void => on.up?.(ev);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
   } else el.addEventListener("click", () => { if (!gesture.pinching) on.press(); });
   if (on.label) {
     const label = el.querySelector(".k-label");
