@@ -27,7 +27,7 @@ MidiTakt works with a finger as it does with a mouse: on a tablet, or on a lapto
 
 Drag a knob up and down, or around it: the header's **Knobs** button switches between the two. Tap the knob first and then touch it again to turn it finely, as Shift does with the mouse.
 
-> **Tip** Both modes work with a finger, but **Knobs: rotary** feels more natural on a touch screen: the knob follows your finger around its dial, the way you turn a real knob.
+> **Tip** Both modes work with a finger, but **Knobs: rotary** feels more natural on a touch screen: the knob follows your finger around its dial, the way you turn a real knob. With a mouse, up and down is the easier one.
 
 ## Without a touch gesture
 

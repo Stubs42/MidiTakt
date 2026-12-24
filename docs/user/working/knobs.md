@@ -2,7 +2,7 @@
 
 ## Knobs
 
-- **Drag** a knob on its dial: up and down, or around it (the header's **Knobs** button switches). **Shift** while dragging turns it finely.
+- **Drag** a knob on its dial: up and down, or around it (the header's **Knobs** button switches). **Shift** while dragging turns it finely. With a mouse, up and down is the easier one; with a finger, around it (*rotary*) feels more natural.
 - **Double-click** it: back to its default.
 - **Right-click** it for its menu: the fields **value** and **range** at the top (a range of its own, for a knob you mostly need in its low values), **reset to default**, **set default**, connecting, and its cable mode.
 
