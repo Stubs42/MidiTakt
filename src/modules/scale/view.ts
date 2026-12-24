@@ -2,8 +2,8 @@
 // weight field beside each one. A press plays the key while it is held; Shift, or latch in the menu (for a finger), latches it (it stays down until it is latched off); a press on a latched key lets it go.
 // The name of the lowest key (C4) is a handle: drag it up and down for the octave. Page up and Page down over the keys do the same. The menu (right mouse button) switches the weights on and off. (Web code.)
 
-import { onLetGo } from "../../web/keyholds.ts";
-import { keyWidget } from "../../web/widgets/key.ts";
+import { keyboardOf } from "../../web/keyboard.ts";
+import { keyFace, showKeyFace } from "../../web/widgets/key.ts";
 import { noteName } from "../../ui/edit.ts";
 import { setChoice, setKnob } from "../../ui/chain.ts";
 import type { PopupItem, RowHost } from "../../web/moduleviews.ts";
@@ -83,74 +83,66 @@ export function scaleKeyEl(mi: number, m: Module, it: LayoutItem, host: RowHost)
   const down = latched || (m.tables?.held?.[pc] ?? 0) > 0 || (incomingOf.get(m.id)?.has(pc) ?? false);
   const octave = scaleOctave(m);
   let cur = m;
+  const now = (): Module => host.chain().modules.find((x) => x.id === m.id) ?? cur;
 
   const octaveBy = (by: number): void => {
-    const now = scaleOctave(host.chain().modules.find((x) => x.id === m.id) ?? cur);
-    const next = Math.max(-1, Math.min(8, now + by));
-    if (next !== now) host.apply(setKnob(host.chain(), m.id, "octave", next), "");
+    const was = scaleOctave(now());
+    const next = Math.max(-1, Math.min(8, was + by));
+    if (next !== was) host.apply(setKnob(host.chain(), m.id, "octave", next), "");
   };
 
-  let holding = false;
-  const letGo = (): void => {
-    if (!holding) return;
-    holding = false;
-    const next = setScaleKey(host.chain(), m.id, "held", pc, 0);
-    host.setSilently(next);
-    cur = next.modules.find((x) => x.id === m.id) ?? cur;
-    widget.el.classList.toggle("on", (cur.tables?.latched?.[pc] ?? 0) > 0 || (incomingOf.get(m.id)?.has(pc) ?? false));
+  // the key is the module's, the same element in every drawing of the Track: a finger's events go to the element it went down on (src/web/keyboard.ts)
+  const view = {
+    id: it.key!, on: down, latched, black: !!it.black, extend: it.extend,
+    label: pc === 0 ? noteName(12 * (octave + 1)) : undefined,
+    title: pc === 0 ? "a press plays the key, Shift latches it (latch in the menu: a press toggles it); the name drags the octave (Page up and down over the keys too)" : "a press plays the key, Shift latches it",
+    data: { m: mi },
   };
-  const widget = keyWidget(
-    {
-      id: it.key!, on: down, latched, black: !!it.black, extend: it.extend,
-      label: pc === 0 ? noteName(12 * (octave + 1)) : undefined,
-      title: pc === 0 ? "a press plays the key, Shift latches it (latch in the menu: a press toggles it); the name drags the octave (Page up and down over the keys too)" : "a press plays the key, Shift latches it",
-      data: { m: mi },
+  const board = keyboardOf(`${host.trackId()}/${m.id}/${it.key}`, () => keyFace(view));
+  const el = board.el;
+  showKeyFace(el, view);
+  const lit = (): void => {
+    el.classList.toggle("on", ownDown(cur, pc) || (incomingOf.get(m.id)?.has(pc) ?? false));
+  };
+  board.view = {
+    // the whole key is the key (a finger that slides off keeps it until it lifts)
+    hit: () => ({ pos: pc, note: pc, vel: SCALE_VELOCITY }),
+    // with Shift or the latch on in the menu a press toggles the key; a press on a latched key lets it go
+    latchPress: (_k, shift) => {
+      const isLatched = (now().tables?.latched?.[pc] ?? 0) > 0;
+      if (!shift && !isLatched && (now().choices?.find((x) => x.id === "latch")?.value ?? 0) !== 1) return false;
+      host.apply(setScaleKey(host.chain(), m.id, "latched", pc, isLatched ? 0 : SCALE_VELOCITY), "");
+      return true;
     },
-    {
-      press: () => undefined,
-      down: (ev) => {
-        // the keys are the module's: the Track does not pan under them
-        ev.stopPropagation();
-        ev.preventDefault();
-        const now = host.chain().modules.find((x) => x.id === m.id) ?? cur;
-        const isLatched = (now.tables?.latched?.[pc] ?? 0) > 0;
-        // with the latch on in the menu a plain press toggles the key, as Shift does
-        if (ev.shiftKey || (now.choices?.find((x) => x.id === "latch")?.value ?? 0) === 1) {
-          host.apply(setScaleKey(host.chain(), m.id, "latched", pc, isLatched ? 0 : SCALE_VELOCITY), "");
-          return;
-        }
-        // a press on a latched key lets it go
-        if (isLatched) {
-          host.apply(setScaleKey(host.chain(), m.id, "latched", pc, 0), "");
-          return;
-        }
-        // only the mouse and a pen are captured: a finger stays with what it touched anyway, and Safari on the iPad let a new finger's capture knock out an earlier
-        // finger's (lostpointercapture in the touch log), whose events then went missing — its key hung
-        if (ev.pointerType !== "touch") try {
-          widget.el.setPointerCapture(ev.pointerId);
-        } catch {
-          // a pointer that is not active (a test): the key is played without the capture
-        }
-        holding = true;
-        const put = (vel: number): void => {
-          const next = setScaleKey(host.chain(), m.id, "held", pc, vel);
-          host.setSilently(next);
-          cur = next.modules.find((x) => x.id === m.id) ?? cur;
-          widget.el.classList.toggle("on", vel > 0);
-        };
-        put(SCALE_VELOCITY);
-      },
-      up: () => letGo(),
-      // the name of the lowest key: a drag up and down is the octave
-      label: (ev) => {
+    apply: (changes) => {
+      for (const [note, vel] of changes) {
+        const next = setScaleKey(host.chain(), m.id, "held", note, vel);
+        host.setSilently(next);
+        cur = next.modules.find((x) => x.id === m.id) ?? cur;
+      }
+      lit();
+    },
+    menu: () => {
+      const where = `.mod[data-id="${m.id}"] .w-cell.key[data-key="${it.key}"]`;
+      host.menu(mi, "scale", where, scaleMenu(host, now()));
+    },
+    // the octave: Page up / Page down while the pointer is over the keys
+    hover: () => {
+      hovered = octaveBy;
+    },
+    leave: () => {
+      hovered = null;
+    },
+    // the name of the lowest key: a drag up and down is the octave
+    ...(pc === 0 ? {
+      label: (ev: PointerEvent) => {
         ev.stopPropagation();
         ev.preventDefault();
         const y0 = ev.clientY;
-        const start = scaleOctave(host.chain().modules.find((x) => x.id === m.id) ?? cur);
+        const start = scaleOctave(now());
         const move = (e: PointerEvent): void => {
           const want = Math.max(-1, Math.min(8, start + Math.round((y0 - e.clientY) / OCTAVE_PX)));
-          const now = scaleOctave(host.chain().modules.find((x) => x.id === m.id) ?? cur);
-          if (want !== now) host.apply(setKnob(host.chain(), m.id, "octave", want), "");
+          if (want !== scaleOctave(now())) host.apply(setKnob(host.chain(), m.id, "octave", want), "");
         };
         const end = (): void => {
           document.removeEventListener("pointermove", move);
@@ -161,26 +153,10 @@ export function scaleKeyEl(mi: number, m: Module, it: LayoutItem, host: RowHost)
         document.addEventListener("pointerup", end);
         document.addEventListener("pointercancel", end);
       },
-      open: () => {
-        // (a finger held on a key on a touch screen opens the menu by itself: not while the key is played)
-        if (holding) return;
-        const where = `.mod[data-id="${m.id}"] .w-cell.key[data-key="${it.key}"]`;
-        host.menu(mi, "scale", where, scaleMenu(host, host.chain().modules.find((x) => x.id === m.id) ?? cur));
-      },
-    },
-  );
-  // (the element of this key replaces the one drawn before: one for each key, so nothing piles up)
+    } : {}),
+  };
   const els = keyEls.get(m.id) ?? new Map<number, HTMLElement>();
-  els.set(pc, widget.el);
-  // (Panic lets go of a key held by hand too)
-  onLetGo(widget.el, letGo);
+  els.set(pc, el);
   keyEls.set(m.id, els);
-  // the octave: Page up / Page down while the pointer is over the keys
-  widget.el.addEventListener("pointerenter", () => {
-    hovered = octaveBy;
-  });
-  widget.el.addEventListener("pointerleave", () => {
-    hovered = null;
-  });
-  return widget.el;
+  return el;
 }

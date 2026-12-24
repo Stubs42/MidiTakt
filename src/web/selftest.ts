@@ -4346,28 +4346,34 @@ export async function run(api: RackApi): Promise<void> {
         check("Panic lets go of a key held by a finger", heldBefore === 100 && tab("held")[52] === 0, `${heldBefore} → ${tab("held")[52]}`);
         te("touchend", [], [T(6, xs[1])]);
         fp(document.body, "pointerup", 45, xs[1], ky, true);
-        // the same for the keys of Scale (the key widget)
+        // the same for the keys of Scale: each key is the module's for its whole life (src/web/keyboard.ts), its fingers are the touch events'
         first().view.setChain({ ...addModule(emptyChain(), "scale", 0), track: saved.track });
-        const sk = (): HTMLElement => card("Scale").querySelector<HTMLElement>(`.w-cell.key[data-key="k1"]`)!;
-        const sr = sk().getBoundingClientRect();
-        const skBefore = sk();
+        const sk = (pc: number): HTMLElement => card("Scale").querySelector<HTMLElement>(`.w-cell.key[data-key="k${pc}"]`)!;
+        const sx = (pc: number): number => { const r = sk(pc).getBoundingClientRect(); return r.left + r.width / 2; };
+        const ST = (id: number, pc: number): Touch => new Touch({ identifier: id, target: sk(pc), clientX: sx(pc), clientY: sk(pc).getBoundingClientRect().bottom - 3 });
         const stab = (): number[] => first().view.chain().modules[0].tables?.held ?? [];
-        fp(sk(), "pointerdown", 36, sr.left + sr.width / 2, sr.bottom - 3, true);
-        const heldPc = stab().findIndex((v) => v > 0);
+        const sheld = (): string => [1, 3, 6].map((pc) => stab()[pc]).join(" ");
+        // (C#, D#, F#: not in the C major the module starts with)
+        const pcs = [1, 3, 6];
+        const skBefore = pcs.map((pc) => sk(pc));
+        const claimedS = te("touchstart", [ST(11, 1)], [ST(11, 1)], sk(1));
+        te("touchstart", [ST(12, 3)], [ST(12, 3)], sk(3));
+        te("touchstart", [ST(13, 6)], [ST(13, 6)], sk(6));
+        check("three fingers on keys of Scale: each holds its key, and the touch is claimed", sheld() === "100 100 100" && claimedS.defaultPrevented && pcs.every((pc) => sk(pc).classList.contains("on")), sheld());
         first().view.setChain({ ...first().view.chain() });
-        const sRedrawn = sk() !== skBefore;
-        fp(document.body, "pointerup", 36, sr.left + sr.width / 2, sr.bottom - 3, true);
-        check("a key of Scale held while the Track is drawn anew is let go when the finger comes up", heldPc >= 0 && sRedrawn && stab().every((v) => v === 0), `${heldPc} ${sRedrawn} ${stab().join("")}`);
-        {
-          const ts = new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [], changedTouches: [] });
-          sk().dispatchEvent(ts);
-          check("a touch on a key of Scale is claimed (touchstart default prevented)", ts.defaultPrevented);
-        }
-        fp(sk(), "pointerdown", 46, sr.left + sr.width / 2, sr.bottom - 3, true);
-        const sBefore = stab()[1];
+        check("a Track drawn anew keeps the keys of Scale (the same elements, on the page) while they are held", pcs.every((pc, n) => sk(pc) === skBefore[n] && skBefore[n].isConnected) && sheld() === "100 100 100", sheld());
+        te("touchend", [], [ST(12, 3)], sk(3));
+        check("a finger that comes up lets its key go and the key goes dark; the others stay", sheld() === "100 0 100" && !sk(3).classList.contains("on") && sk(1).classList.contains("on"), sheld());
         document.querySelector<HTMLElement>(".rackhead button.panic")?.click();
-        check("Panic lets go of a key of Scale held by hand", sBefore > 0 && stab()[1] === 0, `${sBefore} → ${stab()[1]}`);
-        fp(document.body, "pointerup", 46, sr.left + sr.width / 2, sr.bottom - 3, true);
+        check("Panic lets go of the keys of Scale held by hand", sheld() === "0 0 0" && !sk(1).classList.contains("on"), sheld());
+        te("touchend", [], [ST(11, 1)], sk(1));
+        te("touchend", [], [ST(13, 6)], sk(6));
+        // the mouse
+        const sr = sk(1).getBoundingClientRect();
+        sk(1).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: sr.left + 3, clientY: sr.bottom - 3, button: 0, buttons: 1, pointerId: 47, pointerType: "mouse" }));
+        const mouseHeld = stab()[1];
+        sk(1).dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, clientX: sr.left + 3, clientY: sr.bottom - 3, button: 0, buttons: 0, pointerId: 47, pointerType: "mouse" }));
+        check("the mouse plays a key of Scale while it is down", mouseHeld > 0 && stab()[1] === 0, `${mouseHeld} ${stab()[1]}`);
         first().view.setChain({ ...addModule(emptyChain(), "keys", 0), track: saved.track });
         await new Promise((r) => setTimeout(r, 150));
       }

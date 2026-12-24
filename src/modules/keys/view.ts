@@ -90,8 +90,8 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   const unit = theme.grid.unit;
   const c = cell((m.width ?? KEYS_COLS) * unit.w, KEYS_ROWS * unit.h, "display keys", { display: id, m: mi });
   // the keyboard is the module's, the same element in every drawing of the Track: a finger's events go to the element it went down on (src/web/keyboard.ts)
-  const board = keyboardOf(`${host.trackId()}/${m.id}/${id}`);
-  const cv = board.cv;
+  const board = keyboardOf(`${host.trackId()}/${m.id}/${id}`, () => h("canvas", { class: "hd-tape kb-keys", data: { taps: "plain" } }));
+  const cv = board.el as HTMLCanvasElement;
   const anchor = h("div", { class: "fg-anchor" });
   cv.style.cursor = "crosshair";
   c.area.append(h("div", { class: "ec-frame fg-frame" }, cv, anchor));
@@ -256,8 +256,6 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   };
 
   const menu = (ev: MouseEvent): void => {
-    // (a finger held on a key on a touch screen opens the menu by itself: not while a key is played)
-    if (board.holds.notes().length > 0) return;
     const fr = cv.parentElement!.getBoundingClientRect();
     anchor.style.left = `${ev.clientX - fr.left}px`;
     anchor.style.top = `${ev.clientY - fr.top}px`;
@@ -280,8 +278,8 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
       for (const [note, vel] of changes) put("held", note, vel);
       if (changes.length) paint();
     },
-    showTip,
-    hideTip,
+    hover: showTip,
+    leave: hideTip,
     menu,
     paint,
   };
