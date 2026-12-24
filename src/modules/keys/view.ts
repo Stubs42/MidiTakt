@@ -242,17 +242,19 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   };
   // a finger's end is heard on the whole page (wherever it comes up), and a first finger down anywhere lets go of keys whose lift was never heard; a keyboard that is
   // gone stops listening (the one drawn after it has its fingers)
-  // With three fingers iPadOS stops sending pointer events for some of them, their lift included; its touch events list the fingers
-  // still on the screen at every lift, and a held finger none of them is came up.
-  const PAGE_EVENTS = ["pointerdown", "pointerup", "pointercancel", "touchend", "touchcancel"];
+  // With three fingers iPadOS stops sending pointer events for some of them, their lift included, and their own touch events too; the
+  // touch events of the other fingers still list every finger on the screen: a touchstart names the fingers that came down, and a held finger missing from the list of
+  // any later touch event (a move of another finger, a lift) came up.
+  const PAGE_EVENTS = ["pointerdown", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel"];
+  const touchesOf = (l: TouchList): { id: number; x: number; y: number }[] => Array.from(l, (t) => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
   const onPage = (ev: Event): void => {
     if (!cv.isConnected) {
       for (const t of PAGE_EVENTS) document.removeEventListener(t, onPage, true);
       return;
     }
-    if (ev.type === "touchend" || ev.type === "touchcancel") {
-      const on = Array.from((ev as TouchEvent).touches, (t) => ({ x: t.clientX, y: t.clientY }));
-      for (const note of playing.lifted(on)) put("held", note, 0);
+    if (ev.type === "touchstart") playing.touched(touchesOf((ev as TouchEvent).changedTouches));
+    else if (ev.type.startsWith("touch")) {
+      for (const note of playing.lifted(touchesOf((ev as TouchEvent).touches))) put("held", note, 0);
     } else if (ev.type === "pointerdown") for (const note of playing.down((ev as PointerEvent).isPrimary)) put("held", note, 0);
     else release((ev as PointerEvent).pointerId);
   };

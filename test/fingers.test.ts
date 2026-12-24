@@ -42,25 +42,47 @@ test("the mouse is always the first pointer: the same id down again gives back w
   assert.deepEqual(f.down(true), [60]);
 });
 
-test("the fingers still on the screen (touch events): a held finger with none near its last place came up unheard and is given back", () => {
+test("the touch of a finger is known by its name: when it is not on the screen any more its key goes, wherever the other fingers are", () => {
+  const f = new Fingers<number>();
+  f.down(true);
+  f.set(1, 50, 100, 300);
+  f.touched([{ id: 7, x: 101, y: 300 }]);
+  f.set(2, 57, 130, 300);
+  f.touched([{ id: 8, x: 130, y: 301 }]);
+  f.set(3, 55, 160, 300);
+  f.touched([{ id: 9, x: 160, y: 300 }]);
+  // finger 1 (touch 7) came up; the others moved over to where it was
+  assert.deepEqual(f.lifted([{ id: 8, x: 100, y: 300 }, { id: 9, x: 102, y: 300 }]), [50]);
+  assert.equal(f.get(2), 57);
+  assert.equal(f.get(3), 55);
+  assert.deepEqual(f.lifted([{ id: 9, x: 102, y: 300 }]), [57]);
+  assert.deepEqual(f.lifted([]), [55]);
+});
+
+test("a finger whose touch is not known: the nearest finger on the screen, one to one; none on the screen: all", () => {
   const f = new Fingers<number>();
   f.down(true);
   f.set(1, 51, 100, 300);
   f.set(2, 57, 200, 300);
   f.set(3, 56, 160, 300);
   f.at(3, 170, 310);
-  // finger 3 is still down (it moved a little), 1 and 2 are not on the screen any more
-  assert.deepEqual(f.lifted([{ x: 175, y: 312 }]).sort(), [51, 57]);
+  assert.deepEqual(f.lifted([{ id: 5, x: 175, y: 312 }]).sort(), [51, 57]);
   assert.equal(f.get(3), 56);
-  assert.equal(f.size, 1);
-  // no finger on the screen: all
   assert.deepEqual(f.lifted([]), [56]);
-  assert.equal(f.size, 0);
 });
 
 test("a finger that moved within reach of where it was still counts as down", () => {
   const f = new Fingers<number>();
   f.set(1, 60, 100, 100);
-  assert.deepEqual(f.lifted([{ x: 140, y: 120 }]), []);
+  assert.deepEqual(f.lifted([{ id: 5, x: 140, y: 120 }]), []);
   assert.equal(f.get(1), 60);
+});
+
+test("a finger that slides onto another key keeps its touch", () => {
+  const f = new Fingers<number>();
+  f.set(1, 50, 100, 300);
+  f.touched([{ id: 7, x: 100, y: 300 }]);
+  f.set(1, 52, 130, 300);
+  f.set(2, 60, 300, 300);
+  assert.deepEqual(f.lifted([{ id: 9, x: 130, y: 300 }]).sort(), [50 + 2]);
 });

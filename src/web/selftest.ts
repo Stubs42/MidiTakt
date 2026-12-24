@@ -4290,21 +4290,24 @@ export async function run(api: RackApi): Promise<void> {
         const redrawn = kv() !== before;
         fp(document.body, "pointerup", 35, kx, ky, true);
         check("a key held while the Track is drawn anew is let go when the finger comes up", redrawn && tab("held")[52] === 0, `${redrawn} ${tab("held")[52]}`);
-        // three fingers: iPadOS stops sending the pointer events of some (their lift too); its touch events list the fingers still on the screen, and the keys of the others go
+        // three fingers: iPadOS stops sending the pointer events of some, their lift too, and their own touch events; the touch events of the other fingers still list
+        // every finger on the screen (a touchstart names a finger that came down), and the key of a finger missing from such a list is let go
         {
           const xs = [0.5, 2.5, 4.5].map((w) => kb.left + (kb.width / whites) * w);
-          xs.forEach((x, i) => fp(kv(), "pointerdown", 41 + i, x, ky, i === 0));
+          const tt = (i: number, x = xs[i]): Touch => new Touch({ identifier: 101 + i, target: kv(), clientX: x, clientY: ky });
+          xs.forEach((x, i) => {
+            fp(kv(), "pointerdown", 41 + i, x, ky, i === 0);
+            kv().dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: xs.slice(0, i + 1).map((_, j) => tt(j)), changedTouches: [tt(i)] }));
+          });
           const all = [48, 52, 55].map((n) => tab("held")[n]).join(" ");
-          // the lift of 41 and 42 never comes; 43 is still down
-          const t43 = new Touch({ identifier: 3, target: kv(), clientX: xs[2], clientY: ky });
-          document.body.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [t43], changedTouches: [] }));
+          // finger 41 came up unheard; finger 43 moves over to where it was, the move lists 42 and 43
+          kv().dispatchEvent(new TouchEvent("touchmove", { bubbles: true, touches: [tt(1), tt(2, xs[0])], changedTouches: [tt(2, xs[0])] }));
           const after = [48, 52, 55].map((n) => tab("held")[n]).join(" ");
-          check("three fingers whose lifts were lost: the touch events say which are still on the screen, the keys of the others are let go", all === "100 100 100" && after === "0 0 100", `${all} → ${after}`);
-          fp(document.body, "pointerup", 43, xs[2], ky, false);
-          check("and the last one goes with its own lift", tab("held")[55] === 0, String(tab("held")[55]));
-          // (the page's other touch helpers hear the lost lifts)
-          fp(document.body, "pointerup", 41, xs[0], ky, true);
-          fp(document.body, "pointerup", 42, xs[1], ky, false);
+          check("three fingers, one lifted unheard: a move of another finger lists who is still on the screen, the key of the missing one is let go", all === "100 100 100" && after === "0 100 100", `${all} → ${after}`);
+          document.body.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [] }));
+          check("and with no finger on the screen all the keys go", [52, 55].every((n) => tab("held")[n] === 0), `${tab("held")[52]} ${tab("held")[55]}`);
+          // (the page's other touch helpers hear the lifts)
+          xs.forEach((x, i) => fp(document.body, "pointerup", 41 + i, x, ky, i === 0));
         }
         // the same for the keys of Scale (the key widget)
         first().view.setChain({ ...addModule(emptyChain(), "scale", 0), track: saved.track });
