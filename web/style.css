@@ -1227,3 +1227,6 @@ canvas { position: relative; z-index: 1; }
 
 /* the connection to the engine in the server is lost: the rack takes no input until it is back */
 body.offline main.rack { pointer-events: none; opacity: 0.55; }
+
+/* the touch log (#touchlog, src/web/touchlog.ts): what the fingers did, over everything, clicks go through it */
+.touchlog { position: fixed; right: 4px; bottom: 4px; z-index: 3000; pointer-events: none; margin: 0; padding: 6px 8px; max-width: calc(100vw - 8px); font: 11px/1.35 ui-monospace, Menlo, monospace; color: #e8f0e8; background: rgba(0, 0, 0, .78); border: 1px solid var(--line); border-radius: 4px; white-space: pre; }

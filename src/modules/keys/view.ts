@@ -6,6 +6,8 @@ import { cell } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
 import { Fingers } from "../../web/fingers.ts";
+import { gesture } from "../../web/gesture.ts";
+import { touchNote } from "../../web/touchlog.ts";
 import { noteName } from "../../ui/edit.ts";
 import { setChoice, setKnob } from "../../ui/chain.ts";
 import type { ModuleDisplay, RowHost } from "../../web/moduleviews.ts";
@@ -219,6 +221,7 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     return { x: ev.clientX - r.left, y: ev.clientY - r.top };
   };
   const put = (table: "held" | "latched", note: number, vel: number): void => {
+    touchNote(`keys ${table} ${note} ${vel}`);
     const next = setKey(host.chain(), m.id, table, note, vel);
     host.setSilently(next);
     cur = next.modules.find((x) => x.id === m.id) ?? cur;
@@ -247,12 +250,15 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     // the keyboard is the display's: the Track does not pan under it
     ev.stopPropagation();
     ev.preventDefault();
+    // a second finger of a pinch (the first one was elsewhere) is no key (src/web/gesture.ts)
+    if (gesture.pinching) return;
     const { x, y } = local(ev);
     const k = hit(x, y);
     if (!k) return;
     if (ev.shiftKey || latchMode()) {
       // a latch: the key stays down until it is latched off (this is a change of the project)
       const on = (cur.tables?.latched?.[k.note] ?? 0) > 0;
+      touchNote(`keys latched ${k.note} ${on ? 0 : k.vel}`);
       host.apply(setKey(host.chain(), m.id, "latched", k.note, on ? 0 : k.vel), "");
       return;
     }

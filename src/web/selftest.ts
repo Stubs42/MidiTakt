@@ -4267,6 +4267,24 @@ export async function run(api: RackApi): Promise<void> {
       check("its lift was never heard: a first finger down elsewhere lets the key go", tab("held")[52] === 0, String(tab("held")[52]));
       // (the page's other touch helpers are given the lift, so the lost finger leaves nothing behind for the tests after this one)
       document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, clientX: kx, clientY: ky, button: 0, buttons: 0, pointerId: 21, pointerType: "touch", isPrimary: true }));
+      // two fingers: the first one decides (src/web/gesture.ts) — elsewhere, a second finger on the keys pinches and plays nothing; on the keys, a second one plays a chord
+      {
+        const fp = (el: Element, type: string, id: number, x: number, y: number, primary: boolean): void => void el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === "pointerup" ? 0 : 1, pointerId: id, pointerType: "touch", isPrimary: primary }));
+        const name = first().el.querySelector(".namecol") ?? first().el;
+        fp(name, "pointerdown", 31, 5, 5, true);
+        fp(kv(), "pointerdown", 32, kx, ky, false);
+        check("a first finger elsewhere: a second finger on the keys pinches and does not play the key", tab("held")[52] === 0, String(tab("held")[52]));
+        fp(document.body, "pointerup", 32, kx, ky, false);
+        fp(document.body, "pointerup", 31, 5, 5, true);
+        const kx2 = kb.left + (kb.width / whites) * 4.5;
+        fp(kv(), "pointerdown", 33, kx, ky, true);
+        fp(kv(), "pointerdown", 34, kx2, ky, false);
+        check("a first finger on the keys: a second one on the keys plays too (a chord), no pinch", tab("held")[52] === 100 && tab("held")[55] === 100, `${tab("held")[52]} ${tab("held")[55]}`);
+        fp(document.body, "pointerup", 34, kx2, ky, false);
+        fp(document.body, "pointerup", 33, kx, ky, true);
+        check("and both let go", tab("held")[52] === 0 && tab("held")[55] === 0, `${tab("held")[52]} ${tab("held")[55]}`);
+        await new Promise((r) => setTimeout(r, 150));
+      }
       // a long press (any timer it starts is run by hand) does not latch the key: latch mode in the menu is the latch for a finger
       {
         const realTimeout = window.setTimeout;

@@ -2,6 +2,7 @@
 // (shorter and dark). The colour of the module lights it. Used by the Scale module, one key for each pitch.
 
 import { h } from "../dom.ts";
+import { gesture } from "../gesture.ts";
 
 export interface KeyView {
   id: string;
@@ -39,12 +40,14 @@ export function keyWidget(view: KeyView, on: KeyHandlers): { el: HTMLElement } {
       if (ev.button !== 0) return;
       // (a press on the text of the key is the text's)
       if ((ev.target as HTMLElement | null)?.closest?.(".k-label") && on.label) return;
+      // a second finger of a pinch (the first one was elsewhere) is no key (src/web/gesture.ts)
+      if (gesture.pinching) return;
       on.down!(ev);
     });
     const up = (ev: PointerEvent): void => on.up?.(ev);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
-  } else el.addEventListener("click", () => on.press());
+  } else el.addEventListener("click", () => { if (!gesture.pinching) on.press(); });
   if (on.label) {
     const label = el.querySelector(".k-label");
     label?.addEventListener("pointerdown", (ev) => {
