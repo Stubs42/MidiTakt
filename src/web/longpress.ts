@@ -27,6 +27,11 @@ export class LongPress {
     this.timer = timer;
   }
 
+  /** the kind of a pointer as `down` takes it: a finger that holds Shift (src/web/touchshift.ts) is none of its business */
+  static kindOf(pointerType: string, shiftKey: boolean): string {
+    return shiftKey ? "shift" : pointerType;
+  }
+
   /** no finger is held */
   get idle(): boolean {
     return this.id === null;
@@ -87,7 +92,7 @@ export function installLongPress(doc: Document): void {
   const opts = { capture: true, passive: true };
   doc.addEventListener("pointerdown", (e) => {
     if (lp.idle) target = e.target;
-    lp.down(e.pointerId, e.clientX, e.clientY, e.pointerType);
+    lp.down(e.pointerId, e.clientX, e.clientY, LongPress.kindOf(e.pointerType, e.shiftKey));
   }, opts);
   doc.addEventListener("pointermove", (e) => lp.move(e.pointerId, e.clientX, e.clientY), opts);
   doc.addEventListener("pointerup", (e) => lp.up(e.pointerId), opts);

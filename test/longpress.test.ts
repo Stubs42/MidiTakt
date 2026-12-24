@@ -85,3 +85,11 @@ test("no tap came after the menu: the next touch is not swallowed", () => {
   lp.up(2);
   assert.equal(lp.swallowClick(), false);
 });
+
+test("a finger that holds Shift (a double tap held) opens no menu", () => {
+  const { t, lp } = setup();
+  lp.down(1, 100, 200, LongPress.kindOf("touch", true));
+  assert.equal(t.armed, false);
+  lp.down(2, 100, 200, LongPress.kindOf("touch", false));
+  assert.equal(t.armed, true);
+});
