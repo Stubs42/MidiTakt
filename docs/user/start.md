@@ -14,7 +14,8 @@ You build it like a modular synth. A **project** is a stack of **Tracks**. A Tra
 
 1. [Running MidiTakt](start/running.md): start it and open it in the browser, alone or with several screens.
 2. [The screen](start/screen.md): what is where, and how you move around.
-3. [A first patch](start/first-patch.md): a melody that keeps changing, in five modules, step by step.
+3. [On a touch screen](start/touch.md): the gestures for a tablet, and MidiTakt on an iPad.
+4. [A first patch](start/first-patch.md): a melody that keeps changing, in five modules, step by step.
 
 Then, depending on where you come from:
 

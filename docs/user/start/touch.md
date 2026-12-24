@@ -1,0 +1,42 @@
+# On a touch screen
+
+MidiTakt works with a finger as it does with a mouse: on a tablet, or on a laptop with a touch screen. Each gesture stands for a mouse action, so everything these pages say about a click, a right click or Shift holds for touch too.
+
+## The gestures
+
+| Touch | Mouse | What it does |
+|---|---|---|
+| Tap | click | switches a button, picks a step, opens a field |
+| Drag | drag | turns a knob, moves a module by its header, scrolls on an empty part of a Track |
+| Long press | right click | opens the menu of what is under the finger |
+| Tap, then touch again and drag | Shift + drag | moves a Track, selects the module headers it passes, turns a knob finely |
+| Double tap | Shift + click | latches a key of a Keys or a Scale, selects module headers up to this one |
+| Two fingers | Ctrl + wheel | zoom |
+
+- **Long press**: hold the finger still for half a second. When the menu opens, lifting the finger presses nothing. Moving the finger before that makes it a drag.
+- **Tap, then touch again**: touch the spot you just tapped right away again, within about a third of a second and about a finger's width away. That finger holds Shift until it comes up. A tap after a drag or after a long hold does not count.
+
+## Moving things
+
+- **A module**: drag its header sideways.
+- **A Track**: tap an empty spot of the Track, touch it again and drag up or down.
+- **A Turing lane**: the same, on the lane's name.
+- **Several modules at once**: tap a header, touch it again and drag across the neighbours; then drag one of the selected headers, and they all move together.
+
+## Knobs
+
+Drag a knob up and down, or around it: the header's **Knobs** button switches between the two. Tap the knob first and then touch it again to turn it finely, as Shift does with the mouse.
+
+> **Tip** Both modes work with a finger, but **Knobs: rotary** feels more natural on a touch screen: the knob follows your finger around its dial, the way you turn a real knob.
+
+## Without a touch gesture
+
+- **Ctrl + click** on a header, which adds one module to the selection or takes it out, has no gesture: the module menu has **select this module** and **unselect all**.
+- **Keyboard shortcuts** need a keyboard. One that is connected to the tablet works as on a computer.
+
+## On an iPad
+
+Safari on the iPad has no MIDI: a page cannot reach the MIDI devices there. Two ways around it:
+
+- **A browser app with MIDI**: some browser apps for the iPad add MIDI to the pages they show. MidiTakt runs in them with the iPad's own MIDI devices.
+- **The iPad as a second screen** of a computer that runs MidiTakt and plays the MIDI: see [Several screens](../together/screens.md).

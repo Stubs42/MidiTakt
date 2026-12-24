@@ -10,6 +10,7 @@ Already know modular synths? Go to [Working in MidiTakt](working.md). New to the
 - [Start here](start.md)
 - [Running MidiTakt](start/running.md)
 - [The screen](start/screen.md)
+- [On a touch screen](start/touch.md)
 - [A first patch](start/first-patch.md)
 
 ## Modular in ten minutes

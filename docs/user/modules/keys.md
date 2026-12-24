@@ -6,7 +6,7 @@ A keyboard on the screen. Play notes with the mouse or a finger, or latch a chor
 
 Its `gate`, `pitch` and `velocity` work like a MIDI in's: put a MIDI out after it, or the modules that change notes in between. Widen the module (drag its right edge) for more octaves.
 
-- **Shift + click** (or a long press) latches a key: it stays down until you latch it off.
+- **Shift + click** (a double tap on a touch screen) latches a key: it stays down until you latch it off.
 - **latch** on: every press latches.
 - **velocity**: a fixed velocity, or *by height*: the top of a key is soft, the bottom loud.
 - **Notes in**: cable the `pitch`, `gate` and `velocity` of a MIDI in or a sequencer into its inputs (by hand: they never connect by themselves). Every note that comes in plays its key as if you pressed it: the key lights, and the note goes out with the keys you play, with its own velocity. Use it to see what a sequencer plays, or to play along on top of it.

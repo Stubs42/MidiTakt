@@ -52,7 +52,4 @@ Every menu has **Help**: it opens the page of what the menu is about, at its pla
 
 ## On a touch screen
 
-- **A finger** does what the left mouse button does: it turns knobs, switches buttons, drags module headers.
-- **A long press** (hold a finger still for half a second) is the right mouse button: it opens the menu.
-- **Tap, then touch again and drag** is Shift + drag: touch the spot you just tapped right away again and drag without lifting. On an empty spot of a Track it moves the Track; across module headers it selects them. A quick double tap is a Shift tap.
-- **Two fingers** zoom, as Ctrl + the wheel does.
+A finger does what the mouse does: a long press is the right button, a tap and then a touch-and-drag is Shift + drag, two fingers zoom. See [On a touch screen](touch.md).
