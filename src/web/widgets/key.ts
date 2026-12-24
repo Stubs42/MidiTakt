@@ -31,7 +31,7 @@ export interface KeyHandlers {
 
 export function keyWidget(view: KeyView, on: KeyHandlers): { el: HTMLElement } {
   const ext = view.extend ?? [];
-  const el = h("div", { class: `w-cell button key ${view.black ? "black" : "white"}${view.on ? " on" : ""}${view.latched ? " latched" : ""}${ext.map((e) => ` ext-${e}`).join("")}`, title: view.title, data: { ...(view.data ?? {}), key: view.id } },
+  const el = h("div", { class: `w-cell button key ${view.black ? "black" : "white"}${view.on ? " on" : ""}${view.latched ? " latched" : ""}${ext.map((e) => ` ext-${e}`).join("")}`, title: view.title, data: { ...(view.data ?? {}), key: view.id, taps: "plain" } },
     h("div", { class: "k-face" }, ...(view.label !== undefined ? [h("span", { class: "k-label", text: view.label })] : [])),
     ...ext.map((e) => h("div", { class: `k-ext ${e}` })));
   if (on.down) {

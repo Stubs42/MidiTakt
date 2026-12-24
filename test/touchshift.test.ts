@@ -78,3 +78,14 @@ test("the click of a Shift touch holds Shift too, once; a new touch ends it", ()
   s.down(5, 400, 400, 1300, "touch");
   assert.equal(s.clickShifted(), false);
 });
+
+test("on keys that are played (marked plain), quick taps stay taps: no Shift, and they start no Shift either", () => {
+  const s = new TouchShift();
+  tap(s, 1, 100, 100, 0);
+  s.down(2, 100, 100, 150, TouchShift.kindOf("touch", true));
+  assert.equal(s.shifted(2), false, "a second quick tap on a key plays it");
+  s.up(2, 200);
+  s.down(3, 100, 100, 300, "touch");
+  assert.equal(s.shifted(3), false, "a tap on a key does not begin a Shift elsewhere");
+  assert.equal(TouchShift.kindOf("touch", false), "touch");
+});

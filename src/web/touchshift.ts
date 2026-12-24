@@ -1,6 +1,7 @@
 // Shift on a touch screen: a tap, and right away a finger down again on the same spot — that finger holds Shift until it comes up (moving a Track, selecting the modules a
 // drag passes, all that Shift + drag does with a mouse). One place for the whole page: the events of that finger say `shiftKey` before anything else sees them, so the code
-// that reads Shift needs nothing of its own. A quick full double tap is a Shift tap; the double click still comes as before.
+// that reads Shift needs nothing of its own. A quick full double tap is a Shift tap; the double click still comes as before. Keys that are played say `data-taps="plain"`:
+// their taps stay taps.
 
 /** a tap: down and up within this, moving no more than SLOP */
 const TAP_MS = 300;
@@ -9,7 +10,15 @@ const AGAIN_MS = 350;
 const SLOP = 10;
 const NEAR = 30;
 
+/** what marks an area whose taps stay plain taps: keys that are played, where quick taps one after the other are music, not a Shift */
+export const PLAIN_TAPS = '[data-taps="plain"]';
+
 export class TouchShift {
+  /** the kind of a pointer as `down` takes it: a finger on a place of plain taps is none of its business */
+  static kindOf(pointerType: string, plain: boolean): string {
+    return plain ? "plain" : pointerType;
+  }
+
   private touch: { id: number; x: number; y: number; t: number; moved: boolean } | null = null;
   private tap: { x: number; y: number; t: number } | null = null;
   private held: number | null = null;
@@ -74,7 +83,8 @@ export function installTouchShift(win: Window): void {
   const shift = (ev: Event): void => void Object.defineProperty(ev, "shiftKey", { value: true });
   const opts = { capture: true, passive: true };
   win.addEventListener("pointerdown", (e) => {
-    s.down(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.pointerType);
+    const plain = e.target instanceof Element && e.target.closest(PLAIN_TAPS) !== null;
+    s.down(e.pointerId, e.clientX, e.clientY, e.timeStamp, TouchShift.kindOf(e.pointerType, plain));
     if (s.shifted(e.pointerId)) shift(e);
   }, opts);
   win.addEventListener("pointermove", (e) => {

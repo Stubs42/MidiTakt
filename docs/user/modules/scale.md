@@ -6,7 +6,7 @@ A small keyboard of one octave, standing on its side: the keys that are down are
 
 Click the keys of your scale; the lowest key down is its root. C major is set when you add one. Cable its `pitch` into a Quantizer's `scale`.
 
-- A click holds a key while you hold it; **Shift + click** (a double tap on a touch screen, or **latch** on) keeps it down.
+- A click holds a key while you hold it; **Shift + click** (or **latch** on, the way to latch on a touch screen) keeps it down.
 - **weights** (module menu): each key gets a field, how likely it is (0 … 100 %). A Quantizer that reads `weights` picks likely notes more often.
 - **monophonic**: one key at a time.
 - **Notes in**: cable the `pitch`, `gate` and `velocity` of a MIDI in into its inputs (by hand: they never connect by themselves). A note that comes in holds down the key of its name, whatever its octave, as if you pressed it: play a chord on your keyboard and it is the scale while you hold it.

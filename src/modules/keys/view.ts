@@ -85,7 +85,7 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   if (id === "octave") return octaveButtons(mi, m, id, host);
   const unit = theme.grid.unit;
   const c = cell((m.width ?? KEYS_COLS) * unit.w, KEYS_ROWS * unit.h, "display keys", { display: id, m: mi });
-  const cv = h("canvas", { class: "hd-tape kb-keys" });
+  const cv = h("canvas", { class: "hd-tape kb-keys", data: { taps: "plain" } });
   const anchor = h("div", { class: "fg-anchor" });
   cv.style.cursor = "crosshair";
   c.area.append(h("div", { class: "ec-frame fg-frame" }, cv, anchor));
