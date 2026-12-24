@@ -22,7 +22,7 @@ Both start `ENGINE=server npm run app`, which you can also type yourself in the 
 
 Then open **http://127.0.0.1:8070/** in Chrome, Edge or Brave. The header shows `MIDI ✓` and how many inputs and outputs it found.
 
-`ENGINE=server` lets the server play the MIDI, not the browser. It is steadier: a busy page cannot make the notes stumble, and the music goes on when you reload or close the tab. On Windows it is a must: Chrome can freeze when a USB device is unplugged while it does the MIDI itself.
+`ENGINE=server` lets the server play the MIDI, not the browser. It is steadier: a busy page cannot make the notes stumble, and the music goes on when you reload or close the tab.
 
 - **Stop** MidiTakt with **Ctrl+C** in its terminal.
 - **Restart server** in the header ends the server and starts it again, for example when a device that was switched off does not come back.

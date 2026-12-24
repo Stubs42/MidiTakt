@@ -48,7 +48,7 @@ MidiTakt uses port 8070. For another: `PORT=8090 ./start.sh` (Linux), or `set PO
 
 ## MIDI on Windows
 
-- Use the start scripts (`ENGINE=server`). When Chrome does the MIDI itself on Windows, it can freeze completely when a USB device is unplugged or switched off; with the server playing, a device that goes away just stops, and plays again when it comes back.
+- Use the start scripts (`ENGINE=server`): with the server playing, a device that goes away just stops, and plays again when it comes back.
 - MidiTakt asks Windows for a 1 ms timer; its terminal says `timing: 1 ms asked of Windows`.
 - When a device is unplugged the terminal prints `MidiOutWinMM … MMRESULT` lines: that is expected.
 - **Restart server** in the header ends the server and starts it again — for example when a device that was switched off does not come back.

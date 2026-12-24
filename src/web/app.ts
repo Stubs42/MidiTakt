@@ -69,6 +69,7 @@ import { h } from "./dom.ts";
 import { onSettings, setSetting, settings } from "./settings.ts";
 import { createStripView, fieldLabelWidth, INTERACTIVE, menuValueEl, orderMenu, setStripAsk } from "./stripview.ts";
 import { installGestures } from "./gesture.ts";
+import { installLongPress } from "./longpress.ts";
 import type { StripView } from "./stripview.ts";
 import { WebMidiIO } from "./webmidi.ts";
 import { applyTheme } from "./widgets/base.ts";
@@ -3357,6 +3358,7 @@ function boot(): void {
   registerCommands();
   // a zoom (wheel, pinch) and a resize of the window are done at most once a frame: the steps in between are joined (every one lays out all the Tracks, on the thread the MIDI runs on)
   installGestures(els.rack, { get: () => zoomWanted ?? zoomU, set: requestZoom });
+  installLongPress(document);
   // the right mouse button on the bar at the top: the menu of the Project; a field keeps the menu of the browser (copy, paste)
   els.head.addEventListener("contextmenu", (ev) => {
     if ((ev.target as HTMLElement).closest("input, textarea")) return;

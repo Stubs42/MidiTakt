@@ -8,6 +8,9 @@
 /* (the app is dark only, whatever the device is set to: everything is styled for it) */
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.35 system-ui, sans-serif; }
+/* a long press with a finger opens the page's own menus (src/web/longpress.ts), not the iPad's popup over the text under it */
+body { -webkit-touch-callout: none; }
+input, textarea { -webkit-touch-callout: default; }
 button, select, input { font: inherit; color: inherit; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; }
 button { cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--accent); }
