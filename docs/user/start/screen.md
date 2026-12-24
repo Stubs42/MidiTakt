@@ -11,12 +11,16 @@ From left to right:
 - **Panic** (Ctrl+.): all notes off on every MIDI out. For a note that hangs.
 - **Project ▾** and the project's name: new, open, save, save as, and the menu of the whole project. Click the name to rename the project.
 - **Undo**, **Redo** (Ctrl+Z, Ctrl+Shift+Z). **Snapshot** keeps the project as it is now; **Recall** goes back to it, and an undo after that returns to where you were.
-- **Clock**: the tempo of the first Clock module, and whether it runs.
+- The **tempo** of the first Clock module: green with ▶ while it runs, red with ■ while it stands. *no clock* means its device sends no clock. Without a Clock module nothing shows.
+- **engine**: how busy the engine is, the longest piece of work of the last second (*peak*) and how much later than planned it ran (*late*). It turns orange, then red, when MIDI may come late. Point at it for more; click it to start the worst values over.
 - **Restart server** (with `ENGINE=server`): see [Running MidiTakt](running.md).
 - **Monitor**: a list of the MIDI that comes in and goes out, with times.
 - **Docs**: these pages.
 - **Knobs**: whether a knob turns by dragging up and down or around its dial.
 - **MIDI**: the ports found (`MIDI ✓ 3 in · 4 out`). Click it to look again.
+- **▴** at the right end shows the header in one line: Panic, the project, Undo to Recall, the tempo and the engine as *cpu*. **▾** shows all of it again. A MIDI that is not connected, and an engine that is too busy, show in the one line too. Each screen keeps its own choice.
+
+Tip: on a small screen such as an iPad, the header in one line leaves more room for the rack.
 
 ## The rack and its Tracks
 

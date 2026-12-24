@@ -1,7 +1,7 @@
 // clock: the state of a Clock module over time. Pure: no browser. It takes the clock and transport messages of its device, or makes ticks from a tempo, and
 // keeps what the outputs of the module say in the evaluation that is running: the ticks of this evaluation (a list), the pulses of start, stop and continue.
 
-import { describeClock, MidiClock } from "../../platform/clock.ts";
+import { clockTempo, describeClock, MidiClock } from "../../platform/clock.ts";
 import type { LiveListener, StageRuntime } from "../../platform/live.ts";
 import { SIGNAL_MAX } from "../../platform/signal.ts";
 import { Elapsed, firstAfter } from "../../platform/elapsed.ts";
@@ -34,6 +34,8 @@ export interface ClockView {
   ticks: number;
   /** "120.0 bpm · running", "no clock" */
   text: string;
+  /** the tempo as the header shows it: "120.0", "…" while a device clock is measured, null when no device clock comes */
+  tempo: string | null;
 }
 
 /** The event outputs of one pass (see `ClockRuntime.events`). */
@@ -100,7 +102,8 @@ export class ClockRuntime implements StageRuntime {
 
   view(): ClockView {
     const text = this.internal ? `${this.bpm.toFixed(1)} bpm · ${this.playing ? "running" : "stopped"}` : describeClock(this.mc, this.nowMs);
-    return { bpm: this.bpm, running: this.running(this.internal, this.nowMs), internal: this.internal, ticks: this.mc.ticks, text };
+    const tempo = this.internal ? this.bpm.toFixed(1) : clockTempo(this.mc, this.nowMs);
+    return { bpm: this.bpm, running: this.running(this.internal, this.nowMs), internal: this.internal, ticks: this.mc.ticks, text, tempo };
   }
 
   /**

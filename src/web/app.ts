@@ -33,6 +33,7 @@ import { copyModules, pasteModules } from "../ui/clipboard.ts";
 import { Engine, scheduleDeadline } from "../engine/engine.ts";
 import type { EngineEvents } from "../engine/engine.ts";
 import type { ClockView } from "../modules/clock/runtime.ts";
+import { clockBadge, loadLabel, midiLabel } from "../ui/header.ts";
 import type { FaderState } from "../modules/fader/runtime.ts";
 import { EngineProxy } from "./engineproxy.ts";
 import { FrameLink, SocketLink } from "./enginelink.ts";
@@ -304,7 +305,7 @@ function showLoad(): void {
     ...(l.process ? [`the server process, of one core: ${l.process.cpu.toFixed(1)} % · ${l.process.memory} MB`] : []),
   ].join("\n");
   if (!el) return;
-  el.textContent = `engine ${Math.round(l.load)} % · peak ${l.peak.toFixed(1)} ms · late ${l.late.toFixed(1)} ms`;
+  el.textContent = loadLabel(l, headCollapsed);
   const worst = Math.max(l.peak, l.late);
   el.className = `engineload${worst >= LOAD_BAD_MS ? " bad" : worst >= LOAD_WARN_MS ? " warn" : ""}`;
   showLoadTip(el.matches(":hover"));
@@ -3221,6 +3222,15 @@ function refreshScenes(): void {
 // --- the header ------------------------------------------------------------------------------------------------
 
 const headEls: { clock: HTMLElement; load?: HTMLElement } = { clock: h("span") };
+/** The header shows only what fits on one line: kept per device, expanded by default. */
+const HEAD_KEY = storageKey("head");
+let headCollapsed = localStorage.getItem(HEAD_KEY) === "collapsed";
+function toggleHead(): void {
+  headCollapsed = !headCollapsed;
+  if (headCollapsed) localStorage.setItem(HEAD_KEY, "collapsed");
+  else localStorage.removeItem(HEAD_KEY);
+  renderHeader();
+}
 
 
 function renderHeader(): void {
@@ -3231,28 +3241,33 @@ function renderHeader(): void {
     renderHeader();
   });
   const projectBtn = h("button", { text: "Project ▾", title: "new, open, save, save as", on: { click: () => openProjectMenu(projectBtn) } });
-  headEls.clock = h("span", { class: "clockstat", text: clockText(), title: "the tempo and the transport of the first Clock module" });
+  headEls.clock = h("span", { class: "clockstat" });
+  showClock();
   // the screens on the engine's server, when there is more than this one
-  const screensEl = screens > 1 ? h("span", { class: "screens", text: `${screens} screens`, title: "the screens that show this project; a change on one is shown on all" }) : null;
+  // (hx: shown only in the expanded header)
+  const screensEl = screens > 1 ? h("span", { class: "screens hx", text: `${screens} screens`, title: "the screens that show this project; a change on one is shown on all" }) : null;
   const midi = h("button", {
-    class: `midi${io.connected ? " ok" : ""}`,
-    text: noEngine ? "MIDI: no engine" : io.connected ? `MIDI ✓ ${inputNames().length} in · ${outputNames().length} out` : io.error ? "MIDI: not connected (click to retry)" : "MIDI: connecting…",
+    // (MIDI that is not connected shows in the collapsed header too)
+    class: `midi${io.connected ? " ok hx" : ""}`,
+    text: midiLabel({ state: noEngine ? "none" : io.connected ? "ok" : io.error ? "error" : "connecting", ins: inputNames().length, outs: outputNames().length }, headCollapsed),
     title: noEngine ? "the engine of this page did not come up: the reason is on the status line and in the browser console" : io.error || "the MIDI ports the browser sees; click to ask again",
     on: { click: () => { if (!noEngine) void connectMidiPorts(); } },
   });
+  els.head.classList.toggle("collapsed", headCollapsed);
   els.head.replaceChildren(
     h("button", { class: "panic", text: "Panic", title: "all notes off on every MIDI out (Ctrl+.)", on: { click: panic } }),
     projectBtn, projectName,
     h("span", { class: "hgroup" }, histEls.undo = h("button", { text: "Undo", title: "undo the last change (Ctrl+Z); enough undos lead back to the state the project was loaded or saved in", on: { click: () => stepHistory("undo") } }) as HTMLButtonElement, histEls.redo = h("button", { text: "Redo", title: "redo what was undone (Ctrl+Shift+Z)", on: { click: () => stepHistory("redo") } }) as HTMLButtonElement, histEls.snap = h("button", { text: "Snapshot", title: "keep the state of the project now (one snapshot: it replaces the one before)", on: { click: takeSnapshot } }) as HTMLButtonElement, histEls.recall = h("button", { text: "Recall", title: "go back to the snapshot (an undo goes back to where you were)", on: { click: () => stepHistory("recall") } }) as HTMLButtonElement),
-    h("span", { class: "hgroup" }, h("strong", { text: "Clock" }), headEls.clock),
+    headEls.clock,
     h("span", { class: "spacer" }),
     ...(screensEl ? [screensEl] : []),
-    ...(framed ? [headEls.load = h("span", { class: "engineload", text: "engine …", on: { click: () => { worstLoad = { load: 0, peak: 0, late: 0 }; showLoad(); }, pointerenter: () => showLoadTip(true), pointerleave: () => showLoadTip(false) } })] : []),
-    ...(serverLink ? [h("button", { class: "restart", text: "Restart server", title: "end the server and start it again, then load the page anew (when it does not get a MIDI device back)", on: { click: restartServer } })] : []),
+    ...(framed ? [headEls.load = h("span", { class: "engineload", text: headCollapsed ? "cpu …" : "engine …", on: { click: () => { worstLoad = { load: 0, peak: 0, late: 0 }; showLoad(); }, pointerenter: () => showLoadTip(true), pointerleave: () => showLoadTip(false) } })] : []),
+    ...(serverLink ? [h("button", { class: "restart hx", text: "Restart server", title: "end the server and start it again, then load the page anew (when it does not get a MIDI device back)", on: { click: restartServer } })] : []),
     monitorButton(),
-    h("a", { class: "hlink", text: "Docs", title: `how ${APP_NAME} works and how to start (a new tab)`, attrs: { href: "docs/index.html", target: "_blank", rel: "noopener" } }),
-    h("button", { text: `Knobs: ${settings().knobMode === "rotary" ? "rotary" : "up/down"}`, title: "how a finger or the mouse turns a knob", on: { click: knobModeToggle } }),
+    h("a", { class: "hlink hx", text: "Docs", title: `how ${APP_NAME} works and how to start (a new tab)`, attrs: { href: "docs/index.html", target: "_blank", rel: "noopener" } }),
+    h("button", { class: "hx", text: `Knobs: ${settings().knobMode === "rotary" ? "rotary" : "up/down"}`, title: "how a finger or the mouse turns a knob", on: { click: knobModeToggle } }),
     midi,
+    h("button", { class: "headtoggle", text: headCollapsed ? "▾" : "▴", title: headCollapsed ? "show all of the header" : "show the header in one line", attrs: { "aria-expanded": String(!headCollapsed) }, on: { click: toggleHead } }),
   );
   showLoad();
   updateHistoryButtons();
@@ -3267,7 +3282,7 @@ function toggleMonitor(): boolean {
 }
 
 function monitorButton(): HTMLElement {
-  const b = h("button", { class: monitorView.isOpen() ? "toggled" : "", text: "Monitor", title: "a list of the MIDI that comes in and goes out, with times (for timing tests)", attrs: { "aria-pressed": String(monitorView.isOpen()) } });
+  const b = h("button", { class: monitorView.isOpen() ? "toggled hx" : "hx", text: "Monitor", title: "a list of the MIDI that comes in and goes out, with times (for timing tests)", attrs: { "aria-pressed": String(monitorView.isOpen()) } });
   b.addEventListener("click", () => {
     const open = toggleMonitor();
     b.classList.toggle("toggled", open);
@@ -3276,9 +3291,16 @@ function monitorButton(): HTMLElement {
   return b;
 }
 
-const clockText = (): string => clockStatus()?.text ?? "no Clock module";
+/** The tempo of the first Clock module: ▶ green running, ■ red stopped, "no clock" dim; nothing without a Clock module. */
 function showClock(): void {
-  headEls.clock.textContent = clockText();
+  const v = clockStatus();
+  const b = clockBadge(v ? { tempo: v.tempo ?? null, running: v.running } : null);
+  const el = headEls.clock;
+  el.hidden = b === null;
+  if (!b || !v) return;
+  if (el.textContent !== b.text) el.textContent = b.text;
+  el.className = `clockstat ${b.state}`;
+  el.title = `the first Clock module: ${v.text}`;
 }
 
 

@@ -138,6 +138,13 @@ export class MidiClock {
 }
 
 /** A short text for the top bar and the clock module: "120.0 bpm · running" (no position: it only counts the time since the start). */
+/** The tempo of a MIDI clock as the header shows it: "120.0", "…" while it is measured, null when no clock comes. */
+export function clockTempo(c: MidiClock, now: number): string | null {
+  if (!c.alive(now)) return null;
+  const bpm = c.displayBpm;
+  return bpm === null ? "…" : bpm.toFixed(1);
+}
+
 export function describeClock(c: MidiClock, now: number): string {
   if (!c.alive(now)) return "no clock";
   const bpm = c.displayBpm;

@@ -5949,9 +5949,9 @@ export async function run(api: RackApi): Promise<void> {
       f.view.setChain({ ...withClock, modules: withClock.modules.map((m) => (m.type === "clock" ? { ...m, device: "Synth" } : m)) });
       api.midi([0xfa], "Synth");
       for (let i = 0; i < 30; i++) api.midi([0xf8], "Synth");
-      check("MIDI clock and start from the device of a Clock module show in the header", (document.querySelector(".clockstat")?.textContent ?? "").includes("running"), document.querySelector(".clockstat")?.textContent ?? "");
+      check("MIDI clock and start from the device of a Clock module show in the header", !!document.querySelector(".clockstat.running") && (document.querySelector(".clockstat")?.textContent ?? "").startsWith("▶"), document.querySelector(".clockstat")?.className ?? "");
       api.midi([0xfc], "Synth");
-      check("and stop", (document.querySelector(".clockstat")?.textContent ?? "").includes("stopped"));
+      check("and stop", !!document.querySelector(".clockstat.stopped") && (document.querySelector(".clockstat")?.textContent ?? "").startsWith("■"));
       api.midi([0xfa], "OTHER");
       check("clock messages of another port are ignored", api.clockStatus()?.running === false);
       {

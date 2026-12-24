@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describeClock, MidiClock } from "../src/platform/clock.ts";
+import { clockTempo, describeClock, MidiClock } from "../src/platform/clock.ts";
 
 /** feed `n` ticks of a clock at `bpm`, starting at time t0; returns the time after the last one */
 function ticks(c: MidiClock, n: number, bpm: number, t0 = 0): number {
@@ -156,4 +156,13 @@ test("ticks after a pause without a start (the clock was gone) do not make the p
   assert.equal(c.settledBpm, null, "a tempo is measured again before it is given out");
   t = ticks(c, 20, 120, t);
   assert.ok(Math.abs(c.settledBpm! - 120) < 8, `the pause is not an interval: ${c.settledBpm}`);
+});
+
+test("the tempo of a MIDI clock as the header shows it: none without a clock, the bpm while it comes", () => {
+  const c = new MidiClock();
+  assert.equal(clockTempo(c, 0), null);
+  ticks(c, 30, 120);
+  const t = 30 * (60000 / (120 * 24));
+  assert.equal(clockTempo(c, t), "120.0");
+  assert.equal(clockTempo(c, t + 2000), null);
 });

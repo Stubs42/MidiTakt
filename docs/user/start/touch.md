@@ -41,3 +41,5 @@ Safari on the iPad has no MIDI: a page cannot reach the MIDI devices there. Two 
 
 - **A browser app with MIDI**: some browser apps for the iPad add MIDI to the pages they show. MidiTakt runs in them with the iPad's own MIDI devices.
 - **The iPad as a second screen** of a computer that runs MidiTakt and plays the MIDI: see [Several screens](../together/screens.md).
+
+On a small screen, the **▴** at the right end of the header puts it in one line: see [The screen](screen.md#the-header).
