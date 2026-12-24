@@ -4307,17 +4307,37 @@ export async function run(api: RackApi): Promise<void> {
         te("touchend", [], [T(4, xs[1])]);
         fp(document.body, "pointerup", 32, xs[1], ky, false);
         fp(document.body, "pointerup", 31, 5, 5, true);
-        // a key held while the Track is drawn anew (a short tap of a second finger on a slot): the touch's events still go to the keyboard it began on
+        // a key held while the Track is drawn anew (a short tap of a second finger on a slot, a touch in another Track): the keyboard is the module's, the same canvas
+        // in the new drawing (src/web/keyboard.ts) — the finger's events still reach the page, and what sounds and what is drawn is one table
         const before = kv();
+        /** is the white key E3 drawn as down (darker than a key that is up)? */
+        const drawnDown = (): boolean => {
+          const dpr = window.devicePixelRatio || 1;
+          const px = kv().getContext("2d")!.getImageData(Math.round((kv().clientWidth / whites) * 2.5 * dpr), Math.round((kv().clientHeight - 6) * dpr), 1, 1).data;
+          return px[0] + px[1] + px[2] < 600;
+        };
         fp(kv(), "pointerdown", 35, xs[1], ky, true);
         te("touchstart", [T(5, xs[1])], [T(5, xs[1])]);
         first().view.setChain({ ...first().view.chain() });
-        const redrawn = kv() !== before;
-        te("touchmove", [T(5, xs[1], before)], [T(5, xs[1], before)], before);
-        const during = tab("held")[52];
-        te("touchend", [], [T(5, xs[1], before)], before);
+        const same = kv() === before && before.isConnected;
+        te("touchmove", [T(5, xs[1])], [T(5, xs[1])]);
+        const during = `${tab("held")[52]} ${drawnDown()}`;
+        te("touchend", [], [T(5, xs[1])]);
         fp(document.body, "pointerup", 35, xs[1], ky, true);
-        check("a key held while the Track is drawn anew stays while its finger is down and goes when it comes up", redrawn && during === 100 && tab("held")[52] === 0, `${redrawn} ${during} ${tab("held")[52]}`);
+        check("a Track drawn anew keeps the keyboard (the same canvas, on the page) while a finger holds a key", same, "");
+        check("the key stays held and drawn down, and when the finger comes up it is let go and drawn up", during === "100 true" && tab("held")[52] === 0 && !drawnDown(), `${during} → ${tab("held")[52]} ${drawnDown()}`);
+        // the octave changed while a key is held: the finger keeps its note (as on a keyboard of wood); a move to another key plays it in the new octave
+        fp(kv(), "pointerdown", 36, xs[1], ky, true);
+        te("touchstart", [T(7, xs[1])], [T(7, xs[1])]);
+        first().view.setChain(setKnob(first().view.chain(), "keys", "octave", 4));
+        te("touchmove", [T(7, xs[1])], [T(7, xs[1])]);
+        const kept = `${tab("held")[52]} ${tab("held")[64]}`;
+        te("touchmove", [T(7, xs[0])], [T(7, xs[0])]);
+        const moved = `${tab("held")[52]} ${tab("held")[60]}`;
+        te("touchend", [], [T(7, xs[0])]);
+        fp(document.body, "pointerup", 36, xs[0], ky, true);
+        check("an octave change while a key is held: it keeps sounding its note, the next key plays in the new octave", kept === "100 0" && moved === "0 100" && tab("held")[60] === 0, `${kept} / ${moved} / ${tab("held")[60]}`);
+        first().view.setChain(setKnob(first().view.chain(), "keys", "octave", 3));
         // Panic lets go of a key held by a finger
         fp(kv(), "pointerdown", 45, xs[1], ky, true);
         te("touchstart", [T(6, xs[1])], [T(6, xs[1])]);

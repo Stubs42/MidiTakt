@@ -1,9 +1,14 @@
-// The keys a keyboard holds by hand (the Keys module). A touch screen: at every touch event the keys under the fingers on the keyboard now, as the event lists them
-// (`targetTouches`); the mouse: its one key. Single fingers are not followed through their own events: with three or four fingers the iPad stopped sending those for
-// some of them, their lift too, and keys hung — what the screen lists now is what is held. Several sources (the fingers on a keyboard drawn before and
-// after a redraw, the mouse) hold together: a key is down while any of them holds it.
+// The fingers of a keyboard (the Keys module) and the keys they hold. A touch screen: at every touch event the fingers on the keyboard now, as the event lists them
+// (`targetTouches`); the mouse: its one key. What the screen lists now is what is held — single fingers are not followed through their own events, which the iPad stopped
+// sending for some of three or four fingers.
+//
+// A finger holds the key it went down on, with the note that key played then; it plays another key only when it moves to another place on the keyboard, so an octave
+// change under a still finger changes nothing (as on a keyboard of wood). A finger that went down holding nothing (it latched a key, it is the second finger of a pinch,
+// it hit no key) holds nothing until it lifts. The table is the one truth: the notes it holds are what is sounded and what is drawn.
 
 export interface HeldKey {
+  /** the place of the key on the keyboard (from its left end: the same place in every octave) */
+  pos: number;
   note: number;
   vel: number;
 }
@@ -12,38 +17,41 @@ export interface HeldKey {
 export type KeyChange = [number, number];
 
 export class KeyHolds {
-  /** source → finger (touch identifier, pointer id) → its key */
-  private by = new Map<unknown, Map<number, HeldKey>>();
+  /** source ("touch", "mouse") → finger (touch identifier, pointer id) → its key, null: it holds none */
+  private by = new Map<string, Map<number, HeldKey | null>>();
   /** what was set in the table: note → velocity */
   private applied = new Map<number, number>();
 
-  /** The fingers of `source` now, each with the key under it (null: not known now, it keeps the key it held); one not listed is up. Returns what changes. */
-  hold(source: unknown, now: readonly { id: number; key: HeldKey | null }[]): KeyChange[] {
-    const before = this.by.get(source) ?? new Map<number, HeldKey>();
-    const next = new Map<number, HeldKey>();
+  /** The fingers of `source` now, each with the key under it (null: none, or it is not to hold one); a finger not listed is up. Returns what changes. */
+  hold(source: string, now: readonly { id: number; key: HeldKey | null }[]): KeyChange[] {
+    const before = this.by.get(source) ?? new Map<number, HeldKey | null>();
+    const next = new Map<number, HeldKey | null>();
     for (const f of now) {
-      const key = f.key ?? before.get(f.id);
-      if (key) next.set(f.id, key);
+      if (!before.has(f.id)) next.set(f.id, f.key);
+      else {
+        const was = before.get(f.id) ?? null;
+        // (a finger that holds nothing stays so; one off the keys keeps its key; on another place it plays that key)
+        next.set(f.id, was && f.key && f.key.pos !== was.pos ? f.key : was);
+      }
     }
-    if (next.size) this.by.set(source, next);
-    else this.by.delete(source);
+    this.by.set(source, next);
     return this.apply();
   }
 
-  /** let go of everything (Panic) */
+  /** let go of every key; the fingers still down hold nothing more (Panic) */
   clear(): KeyChange[] {
-    this.by.clear();
+    for (const fingers of this.by.values()) for (const id of fingers.keys()) fingers.set(id, null);
     return this.apply();
   }
 
-  /** the keys held now */
-  get size(): number {
-    return this.applied.size;
+  /** the notes held now, low to high */
+  notes(): number[] {
+    return [...this.applied.keys()].sort((a, b) => a - b);
   }
 
   private apply(): KeyChange[] {
     const want = new Map<number, number>();
-    for (const fingers of this.by.values()) for (const k of fingers.values()) want.set(k.note, Math.max(want.get(k.note) ?? 0, k.vel));
+    for (const fingers of this.by.values()) for (const k of fingers.values()) if (k) want.set(k.note, Math.max(want.get(k.note) ?? 0, k.vel));
     const changes: KeyChange[] = [];
     for (const note of this.applied.keys()) if (!want.has(note)) changes.push([note, 0]);
     for (const [note, vel] of want) if (this.applied.get(note) !== vel) changes.push([note, vel]);

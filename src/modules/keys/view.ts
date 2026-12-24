@@ -2,11 +2,11 @@
 // key is latched (it stays down until it is latched off), so a chord can be set up. With the velocity from the height (menu, right mouse button) the place on the key is the velocity: the upper end is
 // soft, the lower end loud (a black key is shorter: the height is that of the key that is hit). The keys of the notes that come in are lit too. (Web code.)
 
-import { cell, repaintOnResize } from "../../web/widgets/base.ts";
+import { cell } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
-import { KeyHolds, onLetGo, type KeyChange } from "../../web/keyholds.ts";
-import { gesture } from "../../web/gesture.ts";
+import type { HeldKey } from "../../web/keyholds.ts";
+import { keyboardOf } from "../../web/keyboard.ts";
 import { touchNote } from "../../web/touchlog.ts";
 import { noteName } from "../../ui/edit.ts";
 import { setChoice, setKnob } from "../../ui/chain.ts";
@@ -84,14 +84,14 @@ function octaveButtons(mi: number, m: Module, id: string, host: RowHost): Module
   return { el: c.el, set: () => undefined };
 }
 
-/** the keys held by hand on each Keys module (Track id / module id) */
-const holdsOf = new Map<string, KeyHolds>();
 
 export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, host: RowHost): ModuleDisplay {
   if (id === "octave") return octaveButtons(mi, m, id, host);
   const unit = theme.grid.unit;
   const c = cell((m.width ?? KEYS_COLS) * unit.w, KEYS_ROWS * unit.h, "display keys", { display: id, m: mi });
-  const cv = h("canvas", { class: "hd-tape kb-keys", data: { taps: "plain" } });
+  // the keyboard is the module's, the same element in every drawing of the Track: a finger's events go to the element it went down on (src/web/keyboard.ts)
+  const board = keyboardOf(`${host.trackId()}/${m.id}/${id}`);
+  const cv = board.cv;
   const anchor = h("div", { class: "fg-anchor" });
   cv.style.cursor = "crosshair";
   c.area.append(h("div", { class: "ec-frame fg-frame" }, cv, anchor));
@@ -124,7 +124,7 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   };
 
   /** The key under a place (px in the display) and the velocity that the height on that key says (1..127). */
-  const hit = (px: number, py: number): { note: number; vel: number } | null => {
+  const hit = (px: number, py: number): HeldKey | null => {
     const g = geo();
     if (g.width < 2 || g.height < 2) return null;
     const bh = g.height * BLACK_H;
@@ -150,7 +150,7 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     }
     if (note === null) return null;
     const vel = yvel() ? velocityAt(Math.max(0, Math.min(1, (py - top) / keyH))) : Math.round(knob("velocity"));
-    return { note, vel };
+    return { pos: note - (g.whiteNote(0) ?? 0), note, vel };
   };
 
   const paint = (): void => {
@@ -219,31 +219,16 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     }
   };
 
-  const local = (ev: MouseEvent): { x: number; y: number } => {
-    const r = cv.getBoundingClientRect();
-    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
-  };
   const put = (table: "held" | "latched", note: number, vel: number): void => {
     touchNote(`keys ${table} ${note} ${vel}`);
     const next = setKey(host.chain(), m.id, table, note, vel);
     host.setSilently(next);
     cur = next.modules.find((x) => x.id === m.id) ?? cur;
-    paint();
   };
-
-  // The keys held by hand (src/web/keyholds.ts): the module's, not this drawing's (a Track drawn anew while keys are held keeps them until their fingers lift).
-  const holdKey = `${host.trackId()}/${m.id}`;
-  const holds = holdsOf.get(holdKey) ?? new KeyHolds();
-  holdsOf.set(holdKey, holds);
-  const apply = (changes: KeyChange[]): void => {
-    for (const [note, vel] of changes) put("held", note, vel);
-  };
-  // Panic lets go of every key held by hand (src/web/keyholds.ts letGoAll)
-  onLetGo(cv, () => apply(holds.clear()));
 
   /** A press on a key: with Shift or the latch on it latches the key or lets the latch go, on a latched key it lets it go (these are changes of the project) — true: the key
    * is not held by this press. */
-  const latchPress = (k: { note: number; vel: number }, shift: boolean): boolean => {
+  const latchPress = (k: HeldKey, shift: boolean): boolean => {
     const on = (cur.tables?.latched?.[k.note] ?? 0) > 0;
     if (shift || latchMode() || on) {
       touchNote(`keys latched ${k.note} ${on ? 0 : k.vel}`);
@@ -253,59 +238,6 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     return false;
   };
 
-  // Fingers: every touch event on the keyboard lists the fingers on it now (`targetTouches`, wherever they are: the events of a touch go to where it began), and
-  // the keys under them are what is held — single fingers are not followed through their own events, which the iPad stopped sending for some of three or four
-  // fingers. The keyboard claims its touches (touchstart default-prevented): Safari's own gestures took fingers away from the page without a word.
-  /** the fingers on this keyboard that hold no key: they latched, let a latch go, or are the second finger of a pinch (src/web/gesture.ts) */
-  const notHolding = new Set<number>();
-  const keyOf = (t: Touch): { note: number; vel: number } | null => {
-    // (a keyboard drawn anew since: its fingers keep the keys they held)
-    if (!cv.isConnected) return null;
-    const r = cv.getBoundingClientRect();
-    return hit(t.clientX - r.left, t.clientY - r.top);
-  };
-  const onTouch = (ev: TouchEvent): void => {
-    if (ev.type === "touchstart") {
-      ev.preventDefault();
-      for (const t of Array.from(ev.changedTouches)) {
-        const k = keyOf(t);
-        if (gesture.pinching || !k || latchPress(k, false)) notHolding.add(t.identifier);
-      }
-    }
-    const on = Array.from(ev.targetTouches).filter((t) => !notHolding.has(t.identifier));
-    apply(holds.hold(cv, on.map((t) => ({ id: t.identifier, key: keyOf(t) }))));
-    if (ev.type === "touchend" || ev.type === "touchcancel") for (const t of Array.from(ev.changedTouches)) notHolding.delete(t.identifier);
-  };
-  for (const t of ["touchstart", "touchmove", "touchend", "touchcancel"]) cv.addEventListener(t, onTouch as EventListener, { passive: false });
-
-  // The mouse (and a pen): its one key while it is down, captured; moving over the keys plays them one after the other.
-  const mouse = {};
-  let mouseId: number | null = null;
-  cv.addEventListener("pointerdown", (ev) => {
-    if (ev.button !== 0) return;
-    // the keyboard is the display's: the Track does not pan under it
-    ev.stopPropagation();
-    ev.preventDefault();
-    // (fingers are the touch events')
-    if (ev.pointerType === "touch") return;
-    const { x, y } = local(ev);
-    const k = hit(x, y);
-    if (!k || latchPress(k, ev.shiftKey)) return;
-    mouseId = ev.pointerId;
-    try {
-      cv.setPointerCapture(ev.pointerId);
-    } catch {
-      // a pointer that is not active (a test): the key is played without the capture
-    }
-    apply(holds.hold(mouse, [{ id: ev.pointerId, key: k }]));
-  });
-  const mouseUp = (ev: PointerEvent): void => {
-    if (ev.pointerId !== mouseId) return;
-    mouseId = null;
-    apply(holds.hold(mouse, []));
-  };
-  cv.addEventListener("pointerup", mouseUp);
-  cv.addEventListener("pointercancel", mouseUp);
   /** the key under the pointer and the velocity it would play with */
   const showTip = (x: number, y: number, ev: PointerEvent): void => {
     const k = hit(x, y);
@@ -322,21 +254,10 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     tip.style.left = `${ev.clientX + 12}px`;
     tip.style.top = `${ev.clientY - 26}px`;
   };
-  cv.addEventListener("pointerleave", hideTip);
-  cv.addEventListener("pointermove", (ev) => {
-    const { x, y } = local(ev);
-    showTip(x, y, ev);
-    if (ev.pointerId !== mouseId) return;
-    const k = hit(x, y);
-    if (k) apply(holds.hold(mouse, [{ id: ev.pointerId, key: k }]));
-  });
 
-  // the menu
-  cv.addEventListener("contextmenu", (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
+  const menu = (ev: MouseEvent): void => {
     // (a finger held on a key on a touch screen opens the menu by itself: not while a key is played)
-    if (holds.size > 0) return;
+    if (board.holds.notes().length > 0) return;
     const fr = cv.parentElement!.getBoundingClientRect();
     anchor.style.left = `${ev.clientX - fr.left}px`;
     anchor.style.top = `${ev.clientY - fr.top}px`;
@@ -349,9 +270,21 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
       { label: "velocity from the click height", key: "velocity from the click height", value: yvel() ? "on" : "off", run: run(() => host.apply(setChoice(host.chain(), m.id, "yvel", yvel() ? 0 : 1), "")) },
       { label: "let go of all latched keys", key: "let go of all latched keys", enabled: (cur.tables?.latched ?? []).some((v) => v > 0), run: run(() => host.apply(clearLatched(host.chain(), m.id), "")) },
     ]);
-  });
+  };
 
-  repaintOnResize(cv, paint);
+  // this drawing is the keyboard's now: its events come here
+  board.view = {
+    hit,
+    latchPress,
+    apply: (changes) => {
+      for (const [note, vel] of changes) put("held", note, vel);
+      if (changes.length) paint();
+    },
+    showTip,
+    hideTip,
+    menu,
+    paint,
+  };
   queueMicrotask(paint);
   return {
     el: c.el,
