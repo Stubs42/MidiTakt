@@ -5,6 +5,7 @@
 import { cell } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
+import { Fingers } from "../../web/fingers.ts";
 import { noteName } from "../../ui/edit.ts";
 import { setChoice, setKnob } from "../../ui/chain.ts";
 import type { ModuleDisplay, RowHost } from "../../web/moduleviews.ts";
@@ -225,13 +226,22 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   };
 
   // each pointer plays one key while it is down (moving over the keys plays them one after the other)
-  const playing = new Map<number, number>();
+  const playing = new Fingers<number>();
   const release = (pointer: number): void => {
-    const note = playing.get(pointer);
-    if (note === undefined) return;
-    playing.delete(pointer);
-    put("held", note, 0);
+    const note = playing.up(pointer);
+    if (note !== undefined) put("held", note, 0);
   };
+  // a finger's end is heard on the whole page (wherever it comes up), and a first finger down anywhere lets go of the keys whose lift iPadOS never reported (a second
+  // finger on the screen meanwhile: the key stayed down); a keyboard that is gone stops listening
+  const onPage = (ev: PointerEvent): void => {
+    if (!cv.isConnected) {
+      for (const t of ["pointerdown", "pointerup", "pointercancel"]) document.removeEventListener(t, onPage as EventListener, true);
+      return;
+    }
+    if (ev.type === "pointerdown") for (const note of playing.down(ev.isPrimary)) put("held", note, 0);
+    else release(ev.pointerId);
+  };
+  for (const t of ["pointerdown", "pointerup", "pointercancel"]) document.addEventListener(t, onPage as EventListener, true);
   cv.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0) return;
     // the keyboard is the display's: the Track does not pan under it
@@ -287,9 +297,6 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     playing.set(ev.pointerId, k.note);
     put("held", k.note, k.vel);
   });
-  const up = (ev: PointerEvent): void => release(ev.pointerId);
-  cv.addEventListener("pointerup", up);
-  cv.addEventListener("pointercancel", up);
 
   // the menu
   cv.addEventListener("contextmenu", (ev) => {

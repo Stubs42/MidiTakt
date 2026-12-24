@@ -4259,6 +4259,14 @@ export async function run(api: RackApi): Promise<void> {
       check("a press holds the key (E3) with the velocity of the knob", tab("held")[52] === 100, String(tab("held")[52]));
       kp("pointerup", ky);
       check("and it is up again when the mouse is let go", tab("held")[52] === 0, String(tab("held")[52]));
+      // a finger whose lift is never reported (iPadOS, with a second finger on the screen meanwhile): the next first finger down anywhere lets go of its key
+      kv().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: kx, clientY: ky, button: 0, buttons: 1, pointerId: 21, pointerType: "touch", isPrimary: true }));
+      check("a finger holds the key", tab("held")[52] === 100, String(tab("held")[52]));
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 2, clientY: 2, button: 0, buttons: 1, pointerId: 22, pointerType: "touch", isPrimary: true }));
+      document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, clientX: 2, clientY: 2, button: 0, buttons: 0, pointerId: 22, pointerType: "touch", isPrimary: true }));
+      check("its lift was never heard: a first finger down elsewhere lets the key go", tab("held")[52] === 0, String(tab("held")[52]));
+      // (the page's other touch helpers are given the lift, so the lost finger leaves nothing behind for the tests after this one)
+      document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, clientX: kx, clientY: ky, button: 0, buttons: 0, pointerId: 21, pointerType: "touch", isPrimary: true }));
       // a long press (any timer it starts is run by hand) does not latch the key: latch mode in the menu is the latch for a finger
       {
         const realTimeout = window.setTimeout;
