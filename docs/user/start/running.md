@@ -4,25 +4,21 @@
 
 ## The first time
 
-You need **Node.js** 24 or newer and **git**. Then, in a terminal:
+You need **Node.js** 24 or newer.
 
-```
-git clone <the address of {{name}}'s repository> {{name}}
-cd {{name}}
-npm install
-```
+Get the folder `{{name}}` (from its repository with `git clone`, or as a downloaded zip unpacked), then run the install script in it once:
 
-`npm install` fetches what {{name}} needs, once. (An install script for Windows and Linux will do these steps for you later.)
+- **Windows:** double-click `install.cmd`.
+- **Linux:** `sh install.sh` in a terminal.
+
+It checks the Node version and fetches what {{name}} needs. `INSTALL.md` in the folder has the details.
 
 ## Starting it
 
-In the folder `{{name}}`:
+- **Windows:** double-click `start.cmd`.
+- **Linux:** `sh start.sh`.
 
-```
-ENGINE=server npm run app
-```
-
-On Windows, in PowerShell: `$env:ENGINE="server"; npm run app`.
+Both start `ENGINE=server npm run app`, which you can also type yourself in the folder (on Windows, in PowerShell: `$env:ENGINE="server"; npm run app`).
 
 Then open **http://127.0.0.1:8070/** in Chrome, Edge or Brave. The header shows `MIDI ✓` and how many inputs and outputs it found.
 
@@ -30,7 +26,7 @@ Then open **http://127.0.0.1:8070/** in Chrome, Edge or Brave. The header shows 
 
 - **Stop** {{name}} with **Ctrl+C** in its terminal.
 - **Restart server** in the header ends the server and starts it again, for example when a device that was switched off does not come back.
-- After you update {{name}} (a `git pull`), stop it and start it again.
+- After you update {{name}} (a `git pull` or a new zip), stop it, run the install script again and start it again.
 
 > **Note** Without `ENGINE=server` the MIDI runs in the browser. Chrome then asks once whether the page may use MIDI devices: allow it. If you said no, click the icon left of the address and allow MIDI there.
 
