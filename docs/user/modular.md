@@ -1,12 +1,12 @@
 # Modular in ten minutes
 
-You know MIDI: notes, velocities, controllers, a clock. A modular rack takes those apart into **signals** on **cables**, and lets you change each one on its way. This page is all you need to start patching in {{name}}.
+You know MIDI: notes, velocities, controllers, a clock. A modular rack takes those apart into **signals** on **cables**, and lets you change each one on its way. This page is all you need to start patching in MidiTakt.
 
 ## Modules and cables
 
 A **module** does one thing: keep time, make a melody, keep notes in a scale, send them to a synth. It has **input slots** at its left and **outputs** at its right. A **cable** takes an output to an input. That is a **patch**.
 
-In {{name}} a Track is a row of modules, and most cables run **from left to right**. Many find their way by themselves: an input on **auto** takes the nearest output of the same name at its left. A MIDI out's `pitch` finds the pitch of the module before it.
+In MidiTakt a Track is a row of modules, and most cables run **from left to right**. Many find their way by themselves: an input on **auto** takes the nearest output of the same name at its left. A MIDI out's `pitch` finds the pitch of the module before it.
 
 ## Time: clock and steps
 
@@ -34,7 +34,7 @@ An **event** is a moment, not a level: a clock tick, a step, a reset, a start. A
 
 ## Values and modulation
 
-Everything else on a cable is a **value**: an amount, from nothing to full. Inside {{name}} a value runs from 0 to 16383 (14 bits, finer than MIDI's 0 … 127); every knob shows it in the unit that makes sense: a percentage, a note, milliseconds, 0 … 127.
+Everything else on a cable is a **value**: an amount, from nothing to full. Inside MidiTakt a value runs from 0 to 16383 (14 bits, finer than MIDI's 0 … 127); every knob shows it in the unit that makes sense: a percentage, a note, milliseconds, 0 … 127.
 
 **Modulation** is a value that moves: an **LFO** (a slow wave), an **envelope** (a curve on each note), a random value. Cable it into a **knob**, and the knob moves with it.
 
@@ -55,7 +55,7 @@ A cable can carry a **list** of values, one per **voice**. A chord is a list of 
 
 ## The order of things
 
-Each time something happens (a tick, a key), {{name}} goes through the whole project once: the Tracks **from the top down**, each Track **from left to right**. A module sees what the modules at its left have just made. So put the source at the left and what changes it after it.
+Each time something happens (a tick, a key), MidiTakt goes through the whole project once: the Tracks **from the top down**, each Track **from left to right**. A module sees what the modules at its left have just made. So put the source at the left and what changes it after it.
 
 To use one Track's output in another, a **Publish** module gives it a name; every Track **below** can take it.
 

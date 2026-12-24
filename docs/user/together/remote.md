@@ -20,4 +20,4 @@ The connections are kept in each screen's browser: another laptop has other port
 
 ## Chrome and the address
 
-Chrome gives MIDI only to a page it trusts. A page from another computer (`http://192.168.1.20:8070`) needs that address named once in `chrome://flags/#unsafely-treat-insecure-origin-as-secure`; restart Chrome after that. On the computer that runs {{name}}, `http://localhost:8070` needs nothing.
+Chrome gives MIDI only to a page it trusts. A page from another computer (`http://192.168.1.20:8070`) needs that address named once in `chrome://flags/#unsafely-treat-insecure-origin-as-secure`; restart Chrome after that. On the computer that runs MidiTakt, `http://localhost:8070` needs nothing.

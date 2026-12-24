@@ -1,6 +1,6 @@
 # The screen
 
-{{name}} has two parts: the **header** at the top and the **rack** below it, a stack of Tracks.
+MidiTakt has two parts: the **header** at the top and the **rack** below it, a stack of Tracks.
 
 ![The screen with the first patch: the header, and a Track with a Clock, a Turing and a MIDI out](../pictures/screen-first-patch.png)
 
@@ -12,7 +12,7 @@ From left to right:
 - **Project ▾** and the project's name: new, open, save, save as, and the menu of the whole project. Click the name to rename the project.
 - **Undo**, **Redo** (Ctrl+Z, Ctrl+Shift+Z). **Snapshot** keeps the project as it is now; **Recall** goes back to it, and an undo after that returns to where you were.
 - **Clock**: the tempo of the first Clock module, and whether it runs.
-- **Restart server** (with `ENGINE=server`): see [Running {{name}}](running.md).
+- **Restart server** (with `ENGINE=server`): see [Running MidiTakt](running.md).
 - **Monitor**: a list of the MIDI that comes in and goes out, with times.
 - **Docs**: these pages.
 - **Knobs**: whether a knob turns by dragging up and down or around its dial.
@@ -22,7 +22,7 @@ From left to right:
 
 Each **Track** is a row: its **name** at the left, then its modules, then a **+** to add one. A **+** under the last Track adds a Track (Alt+T).
 
-{{name}} works through the Tracks **from the top down**, and in each Track **from left to right**. A module sees what the modules at its left have just made; a Track sees what the Tracks above it have published. So the order on the screen is the order things happen.
+MidiTakt works through the Tracks **from the top down**, and in each Track **from left to right**. A module sees what the modules at its left have just made; a Track sees what the Tracks above it have published. So the order on the screen is the order things happen.
 
 ## A module
 

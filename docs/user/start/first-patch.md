@@ -1,6 +1,6 @@
 # A first patch
 
-A melody that keeps changing, played on a synth of your own: a **Clock**, a **Turing** sequencer and a **MIDI out**. Connect the synth to the computer first (USB, or a MIDI interface), and start {{name}} as [Running {{name}}](running.md) says.
+A melody that keeps changing, played on a synth of your own: a **Clock**, a **Turing** sequencer and a **MIDI out**. Connect the synth to the computer first (USB, or a MIDI interface), and start MidiTakt as [Running MidiTakt](running.md) says.
 
 ## Step by step
 

@@ -16,7 +16,7 @@ Right-click a module's **header** (a long press on a touch screen) for its menu.
 - **save preset…**: the module as a file (its settings, names, colour, and a sequencer's steps and memory slots; no cables). It goes to *Presets/<module>* in the Projects folder.
 - **load preset…**: a preset file into the module. Its cables stay; its device and channel stay too, as they are the setup of your machine.
 - **initialize**: the module as it was added: as its template when its kind has one, else as new. Its cables stay.
-- **save as template**: the module becomes the **template** of its kind on this screen. From now on every module of that kind you add (with **+**, or *add a module before / after*) starts as it: with its settings, name, colour, and its device and channel. The template is a preset file in *Templates/* in the Projects folder; the first time, {{name}} asks you for that folder.
+- **save as template**: the module becomes the **template** of its kind on this screen. From now on every module of that kind you add (with **+**, or *add a module before / after*) starts as it: with its settings, name, colour, and its device and channel. The template is a preset file in *Templates/* in the Projects folder; the first time, MidiTakt asks you for that folder.
 - **remove template**: (only when the kind has one) a module of the kind is added as new again.
 
 > **Tip** Templates are kept **per screen**, in that computer's Projects folder. A module you paste, import or duplicate keeps what it brings; only a module you add starts as the template.

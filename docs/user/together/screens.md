@@ -28,7 +28,7 @@ A screen that joins starts with the project's folds. **Save** writes the folds o
 
 ## MIDI
 
-The MIDI ports are the server's: the devices plugged into the computer that runs {{name}}. **Learn** listens to the server's ports. **Panic** and the transport work from any screen. To bring the devices of another computer in, see [Remote devices](remote.html).
+The MIDI ports are the server's: the devices plugged into the computer that runs MidiTakt. **Learn** listens to the server's ports. **Panic** and the transport work from any screen. To bring the devices of another computer in, see [Remote devices](remote.html).
 
 ## A lost connection
 

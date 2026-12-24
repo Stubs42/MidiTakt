@@ -1,12 +1,12 @@
 # Playing together
 
-One computer runs {{name}} and plays the MIDI. Any number of other screens (laptops, tablets, a second monitor) open the same project in a browser and play along: everyone can change everything, and everyone sees it at once.
+One computer runs MidiTakt and plays the MIDI. Any number of other screens (laptops, tablets, a second monitor) open the same project in a browser and play along: everyone can change everything, and everyone sees it at once.
 
-This works when {{name}} runs with the engine in the server (`ENGINE=server`, see [Running {{name}}](start/running.html)). The music lives in the server, not in a page: a screen that closes or reloads changes nothing, and the music goes on as long as the server runs.
+This works when MidiTakt runs with the engine in the server (`ENGINE=server`, see [Running MidiTakt](start/running.html)). The music lives in the server, not in a page: a screen that closes or reloads changes nothing, and the music goes on as long as the server runs.
 
 ## A session in the room
 
-1. On the computer with the synths, start {{name}} so the others can reach it:
+1. On the computer with the synths, start MidiTakt so the others can reach it:
 
    ```
    HOST=0.0.0.0 ENGINE=server npm run app

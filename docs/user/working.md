@@ -1,4 +1,4 @@
-# Working in {{name}}
+# Working in MidiTakt
 
 How you build and change a patch, once you know [the screen](start/screen.md):
 

@@ -14,7 +14,7 @@ With the engine in the server, a device that is unplugged or switched off plays 
 
 ## Devices of other screens
 
-With several screens, a keyboard or a synth on **another** computer can be part of the patch: **Project ▸ Remote devices**. A remote device is a name the modules can pick like a port; each screen says which of its own MIDI ports feed it or play it (**Use this screen's MIDI** first, so the browser lets the page use them). See [Running {{name}}](../start/running.md) for the Chrome setting this needs.
+With several screens, a keyboard or a synth on **another** computer can be part of the patch: **Project ▸ Remote devices**. A remote device is a name the modules can pick like a port; each screen says which of its own MIDI ports feed it or play it (**Use this screen's MIDI** first, so the browser lets the page use them). See [Running MidiTakt](../start/running.md) for the Chrome setting this needs.
 
 ## The Monitor
 

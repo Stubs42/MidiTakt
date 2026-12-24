@@ -1,22 +1,22 @@
-# {{name}}
+# MidiTakt
 
-{{name}} is a MIDI sequencer and modulation rack. It makes no sound of its own: it plays your synthesizers, drum machines and samplers over MIDI. You build it like a modular synth, from modules in a row joined by cables.
+MidiTakt is a MIDI sequencer and modulation rack. It makes no sound of its own: it plays your synthesizers, drum machines and samplers over MIDI. You build it like a modular synth, from modules in a row joined by cables.
 
-> **Tip** **New here?** Begin with [Start here](start.md): running {{name}}, the screen, and a first patch in five steps.
+> **Tip** **New here?** Begin with [Start here](start.md): running MidiTakt, the screen, and a first patch in five steps.
 
-Already know modular synths? Go to [Working in {{name}}](working.md). New to them? [Modular in ten minutes](modular.md) explains the ideas in plain words. Every module has a page of its own: see *The modules* in the list at the side.
+Already know modular synths? Go to [Working in MidiTakt](working.md). New to them? [Modular in ten minutes](modular.md) explains the ideas in plain words. Every module has a page of its own: see *The modules* in the list at the side.
 
 ## Start
 - [Start here](start.md)
-- [Running {{name}}](start/running.md)
+- [Running MidiTakt](start/running.md)
 - [The screen](start/screen.md)
 - [A first patch](start/first-patch.md)
 
 ## Modular in ten minutes
 - [Modular in ten minutes](modular.md)
 
-## Working in {{name}}
-- [Working in {{name}}](working.md)
+## Working in MidiTakt
+- [Working in MidiTakt](working.md)
 - [The module menu](working/module-menu.md)
 - [Slots and cables](working/cables.md)
 - [Knobs, buttons and fields](working/knobs.md)

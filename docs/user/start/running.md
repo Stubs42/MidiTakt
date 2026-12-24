@@ -1,17 +1,17 @@
-# Running {{name}}
+# Running MidiTakt
 
-{{name}} runs on your own computer: a small server, started from a terminal, gives the app to your browser. Nothing goes to the internet.
+MidiTakt runs on your own computer: a small server, started from a terminal, gives the app to your browser. Nothing goes to the internet.
 
 ## The first time
 
 You need **Node.js** 24 or newer.
 
-Get the folder `{{name}}` (from its repository with `git clone`, or as a downloaded zip unpacked), then run the install script in it once:
+Get the folder `MidiTakt` (from its repository with `git clone`, or as a downloaded zip unpacked), then run the install script in it once:
 
 - **Windows:** double-click `install.cmd`.
 - **Linux:** `sh install.sh` in a terminal.
 
-It checks the Node version and fetches what {{name}} needs. `INSTALL.md` in the folder has the details.
+It checks the Node version and fetches what MidiTakt needs. `INSTALL.md` in the folder has the details.
 
 ## Starting it
 
@@ -24,9 +24,9 @@ Then open **http://127.0.0.1:8070/** in Chrome, Edge or Brave. The header shows 
 
 `ENGINE=server` lets the server play the MIDI, not the browser. It is steadier: a busy page cannot make the notes stumble, and the music goes on when you reload or close the tab. On Windows it is a must: Chrome can freeze when a USB device is unplugged while it does the MIDI itself.
 
-- **Stop** {{name}} with **Ctrl+C** in its terminal.
+- **Stop** MidiTakt with **Ctrl+C** in its terminal.
 - **Restart server** in the header ends the server and starts it again, for example when a device that was switched off does not come back.
-- After you update {{name}} (a `git pull` or a new zip), stop it, run the install script again and start it again.
+- After you update MidiTakt (a `git pull` or a new zip), stop it, run the install script again and start it again.
 
 > **Note** Without `ENGINE=server` the MIDI runs in the browser. Chrome then asks once whether the page may use MIDI devices: allow it. If you said no, click the icon left of the address and allow MIDI there.
 
@@ -36,7 +36,7 @@ Then open **http://127.0.0.1:8070/** in Chrome, Edge or Brave. The header shows 
 
 ## Several screens
 
-One computer runs {{name}}, and other screens (a laptop, a tablet) show the same project and play along. Start it so the others can reach it:
+One computer runs MidiTakt, and other screens (a laptop, a tablet) show the same project and play along. Start it so the others can reach it:
 
 ```
 HOST=0.0.0.0 ENGINE=server npm run app

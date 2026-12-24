@@ -130,7 +130,7 @@ function navHtml(list: Entry[], here: string, root: string): string {
 }
 
 /** the site: `web/docs/` paths → HTML */
-/** the name of the app as the docs write it (`{{name}}` in a page or the template): one place, the name may change before it is shared */
+/** the name of the app in the page template (`{{name}}`); the pages themselves write MidiTakt, so they read right on GitHub too */
 export { APP_NAME };
 const named = (text: string): string => text.replaceAll("{{name}}", APP_NAME);
 

@@ -13,7 +13,7 @@ With several screens each screen undoes **its own** changes. A change another sc
 ## Files
 
 - **Project ▾ › Save** (Ctrl+S) and **Save as…** (Ctrl+Shift+S): the project as a file. **Open…** (Ctrl+O), **New** (Ctrl+Alt+N).
-- **Project ▾ › Application › Projects folder…**: the folder the file dialogs start in. Below it {{name}} keeps its kinds of files apart: *Tracks*, *Presets/<module>*, *Templates*, *Lanes*, *Sequences*.
+- **Project ▾ › Application › Projects folder…**: the folder the file dialogs start in. Below it MidiTakt keeps its kinds of files apart: *Tracks*, *Presets/<module>*, *Templates*, *Lanes*, *Sequences*.
 - With the engine in the server, the server keeps the project it plays and saves it by itself now and then, so a reload or a crash loses nothing. Save to a file to keep a version of your own.
 
 > **Tip** Projects, Tracks, presets and templates are plain files: copy them to another computer and open them there.

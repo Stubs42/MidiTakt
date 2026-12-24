@@ -22,7 +22,7 @@ When a module has an input and an output of the same name, it passes that name o
 
 A **Publish** module gives outputs of its Track a name. Every Track **below** it can use the name: auto finds it as it finds one at its left, and **connect to ▸ Published** lists it. A Clock's tempo and a step are often published once, at the top, and used everywhere.
 
-> **Note** A Track sees only what the Tracks **above** it publish: {{name}} works from the top down. Move a Track (Shift + drag) to change that.
+> **Note** A Track sees only what the Tracks **above** it publish: MidiTakt works from the top down. Move a Track (Shift + drag) to change that.
 
 ## Output slots
 
