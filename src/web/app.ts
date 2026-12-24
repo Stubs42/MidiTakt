@@ -73,7 +73,7 @@ import { installGestures } from "./gesture.ts";
 import { installLongPress } from "./longpress.ts";
 import { installTouchShift } from "./touchshift.ts";
 import { installTouchLog } from "./touchlog.ts";
-import { letGoAll } from "./fingers.ts";
+import { letGoAll } from "./keyholds.ts";
 import type { StripView } from "./stripview.ts";
 import { WebMidiIO } from "./webmidi.ts";
 import { applyTheme } from "./widgets/base.ts";

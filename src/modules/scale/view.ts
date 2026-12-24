@@ -2,7 +2,7 @@
 // weight field beside each one. A press plays the key while it is held; Shift, or latch in the menu (for a finger), latches it (it stays down until it is latched off); a press on a latched key lets it go.
 // The name of the lowest key (C4) is a handle: drag it up and down for the octave. Page up and Page down over the keys do the same. The menu (right mouse button) switches the weights on and off. (Web code.)
 
-import { onLetGo } from "../../web/fingers.ts";
+import { onLetGo } from "../../web/keyholds.ts";
 import { keyWidget } from "../../web/widgets/key.ts";
 import { noteName } from "../../ui/edit.ts";
 import { setChoice, setKnob } from "../../ui/chain.ts";

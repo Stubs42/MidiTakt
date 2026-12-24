@@ -7,7 +7,7 @@ import { numberedSlotIds } from "../slots.ts";
 import { laneCursors } from "../sequence/cursors.ts";
 import { SLOT_PLAY_HINT, cueOnShift, slotPlayItems } from "../../web/slotplay.ts";
 import type { LaneCursor, ReaderAt } from "../sequence/cursors.ts";
-import { DOUBLE_TAP_MS, cell, doubleTap, forgetTap } from "../../web/widgets/base.ts";
+import { DOUBLE_TAP_MS, cell, doubleTap, forgetTap, repaintOnResize } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { fieldWidget } from "../../web/widgets/field.ts";
 import { h } from "../../web/dom.ts";
@@ -2476,6 +2476,7 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
   updateSelectionButtons();
   // the canvases have a size once they are in the page
   requestAnimationFrame(() => (last ? paint(last) : redrawSel()));
+  repaintOnResize(c.el, () => { redrawSel(); for (const p of masterPaints) p?.(); });
   return {
     el: c.el,
     set: () => undefined,

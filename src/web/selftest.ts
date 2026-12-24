@@ -4259,68 +4259,63 @@ export async function run(api: RackApi): Promise<void> {
       check("a press holds the key (E3) with the velocity of the knob", tab("held")[52] === 100, String(tab("held")[52]));
       kp("pointerup", ky);
       check("and it is up again when the mouse is let go", tab("held")[52] === 0, String(tab("held")[52]));
-      // a finger whose lift is never reported (iPadOS, with a second finger on the screen meanwhile): the next first finger down anywhere lets go of its key
-      kv().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: kx, clientY: ky, button: 0, buttons: 1, pointerId: 21, pointerType: "touch", isPrimary: true }));
-      check("a finger holds the key", tab("held")[52] === 100, String(tab("held")[52]));
-      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 2, clientY: 2, button: 0, buttons: 1, pointerId: 22, pointerType: "touch", isPrimary: true }));
-      document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, clientX: 2, clientY: 2, button: 0, buttons: 0, pointerId: 22, pointerType: "touch", isPrimary: true }));
-      check("its lift was never heard: a first finger down elsewhere lets the key go", tab("held")[52] === 0, String(tab("held")[52]));
-      // (the page's other touch helpers are given the lift, so the lost finger leaves nothing behind for the tests after this one)
-      document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, clientX: kx, clientY: ky, button: 0, buttons: 0, pointerId: 21, pointerType: "touch", isPrimary: true }));
-      // two fingers: the first one decides (src/web/gesture.ts) — elsewhere, a second finger on the keys pinches and plays nothing; on the keys, a second one plays a chord
+      // fingers (src/web/keyholds.ts): every touch event on the keyboard lists the fingers on it now, and the keys under them are what is held; the pointer events of
+      // the fingers still come (the pinch of the rack hears them), the keyboard leaves them to the touch events
       {
         const fp = (el: Element, type: string, id: number, x: number, y: number, primary: boolean): void => void el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === "pointerup" ? 0 : 1, pointerId: id, pointerType: "touch", isPrimary: primary }));
+        const T = (id: number, x: number, el: Element = kv()): Touch => new Touch({ identifier: id, target: el, clientX: x, clientY: ky });
+        const te = (type: string, on: Touch[], changed: Touch[], el: Element = kv()): TouchEvent => {
+          const e = new TouchEvent(type, { bubbles: true, cancelable: true, touches: on, targetTouches: on, changedTouches: changed });
+          el.dispatchEvent(e);
+          return e;
+        };
+        // C3, E3, G3
+        const xs = [0.5, 2.5, 4.5].map((w) => kb.left + (kb.width / whites) * w);
+        const held = (): string => [48, 52, 55].map((n) => tab("held")[n]).join(" ");
+        fp(kv(), "pointerdown", 51, xs[0], ky, true);
+        const claimed = te("touchstart", [T(1, xs[0])], [T(1, xs[0])]);
+        check("a finger on a key holds it, and the keyboard claims the touch (touchstart default prevented: Safari's own gestures took fingers away)", held() === "100 0 0" && claimed.defaultPrevented, held());
+        fp(kv(), "pointerdown", 52, xs[1], ky, false);
+        te("touchstart", [T(1, xs[0]), T(2, xs[1])], [T(2, xs[1])]);
+        fp(kv(), "pointerdown", 53, xs[2], ky, false);
+        te("touchstart", [T(1, xs[0]), T(2, xs[1]), T(3, xs[2])], [T(3, xs[2])]);
+        check("three fingers on the keys: a chord, no pinch", held() === "100 100 100", held());
+        // finger 1 came up and nothing was said of it; a move of finger 3 lists the fingers on the keyboard now
+        te("touchmove", [T(2, xs[1]), T(3, xs[2])], [T(3, xs[2])]);
+        check("a finger missing from the list of any touch event is up: its key goes", held() === "0 100 100", held());
+        te("touchmove", [T(2, xs[1]), T(3, xs[0])], [T(3, xs[0])]);
+        check("a finger that slides onto another key plays that one", held() === "100 100 0", held());
+        te("touchend", [], [T(2, xs[1]), T(3, xs[0])]);
+        check("no finger on the keyboard: no key held", held() === "0 0 0", held());
+        [51, 52, 53].forEach((id, i) => fp(document.body, "pointerup", id, xs[i], ky, i === 0));
+        // two fingers: the first one decides (src/web/gesture.ts) — elsewhere, a second finger on the keys pinches and plays nothing
         const name = first().el.querySelector(".namecol") ?? first().el;
         fp(name, "pointerdown", 31, 5, 5, true);
-        fp(kv(), "pointerdown", 32, kx, ky, false);
-        check("a first finger elsewhere: a second finger on the keys pinches and does not play the key", tab("held")[52] === 0, String(tab("held")[52]));
-        fp(document.body, "pointerup", 32, kx, ky, false);
+        fp(kv(), "pointerdown", 32, xs[1], ky, false);
+        te("touchstart", [T(4, xs[1])], [T(4, xs[1])]);
+        check("a first finger elsewhere: a second finger on the keys pinches and does not play the key", held() === "0 0 0", held());
+        te("touchend", [], [T(4, xs[1])]);
+        fp(document.body, "pointerup", 32, xs[1], ky, false);
         fp(document.body, "pointerup", 31, 5, 5, true);
-        const kx2 = kb.left + (kb.width / whites) * 4.5;
-        fp(kv(), "pointerdown", 33, kx, ky, true);
-        fp(kv(), "pointerdown", 34, kx2, ky, false);
-        check("a first finger on the keys: a second one on the keys plays too (a chord), no pinch", tab("held")[52] === 100 && tab("held")[55] === 100, `${tab("held")[52]} ${tab("held")[55]}`);
-        fp(document.body, "pointerup", 34, kx2, ky, false);
-        fp(document.body, "pointerup", 33, kx, ky, true);
-        check("and both let go", tab("held")[52] === 0 && tab("held")[55] === 0, `${tab("held")[52]} ${tab("held")[55]}`);
-        // a key held while the Track is drawn anew (a short tap of a second finger on a slot): the new keyboard takes over the finger and hears its lift
+        // a key held while the Track is drawn anew (a short tap of a second finger on a slot): the touch's events still go to the keyboard it began on
         const before = kv();
-        fp(kv(), "pointerdown", 35, kx, ky, true);
+        fp(kv(), "pointerdown", 35, xs[1], ky, true);
+        te("touchstart", [T(5, xs[1])], [T(5, xs[1])]);
         first().view.setChain({ ...first().view.chain() });
         const redrawn = kv() !== before;
-        fp(document.body, "pointerup", 35, kx, ky, true);
-        check("a key held while the Track is drawn anew is let go when the finger comes up", redrawn && tab("held")[52] === 0, `${redrawn} ${tab("held")[52]}`);
-        // three fingers: iPadOS stops sending the pointer events of some, their lift too, and their own touch events; the touch events of the other fingers still list
-        // every finger on the screen (a touchstart names a finger that came down), and the key of a finger missing from such a list is let go
-        {
-          const xs = [0.5, 2.5, 4.5].map((w) => kb.left + (kb.width / whites) * w);
-          const tt = (i: number, x = xs[i]): Touch => new Touch({ identifier: 101 + i, target: kv(), clientX: x, clientY: ky });
-          xs.forEach((x, i) => {
-            fp(kv(), "pointerdown", 41 + i, x, ky, i === 0);
-            kv().dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: xs.slice(0, i + 1).map((_, j) => tt(j)), changedTouches: [tt(i)] }));
-          });
-          const all = [48, 52, 55].map((n) => tab("held")[n]).join(" ");
-          // finger 41 came up unheard; finger 43 moves over to where it was, the move lists 42 and 43
-          kv().dispatchEvent(new TouchEvent("touchmove", { bubbles: true, touches: [tt(1), tt(2, xs[0])], changedTouches: [tt(2, xs[0])] }));
-          const after = [48, 52, 55].map((n) => tab("held")[n]).join(" ");
-          check("three fingers, one lifted unheard: a move of another finger lists who is still on the screen, the key of the missing one is let go", all === "100 100 100" && after === "0 100 100", `${all} → ${after}`);
-          document.body.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [] }));
-          check("and with no finger on the screen all the keys go", [52, 55].every((n) => tab("held")[n] === 0), `${tab("held")[52]} ${tab("held")[55]}`);
-          // (the page's other touch helpers hear the lifts)
-          xs.forEach((x, i) => fp(document.body, "pointerup", 41 + i, x, ky, i === 0));
-        }
-        // Panic lets go of a key held by a finger whose lift never comes
-        fp(kv(), "pointerdown", 45, kx, ky, true);
+        te("touchmove", [T(5, xs[1], before)], [T(5, xs[1], before)], before);
+        const during = tab("held")[52];
+        te("touchend", [], [T(5, xs[1], before)], before);
+        fp(document.body, "pointerup", 35, xs[1], ky, true);
+        check("a key held while the Track is drawn anew stays while its finger is down and goes when it comes up", redrawn && during === 100 && tab("held")[52] === 0, `${redrawn} ${during} ${tab("held")[52]}`);
+        // Panic lets go of a key held by a finger
+        fp(kv(), "pointerdown", 45, xs[1], ky, true);
+        te("touchstart", [T(6, xs[1])], [T(6, xs[1])]);
         const heldBefore = tab("held")[52];
         document.querySelector<HTMLElement>(".rackhead button.panic")?.click();
-        check("Panic lets go of a key held by hand (a finger whose lift never came)", heldBefore === 100 && tab("held")[52] === 0, `${heldBefore} → ${tab("held")[52]}`);
-        fp(document.body, "pointerup", 45, kx, ky, true);
-        // the keyboard claims its touches (Safari's own gestures with three fingers took fingers away from the page, nothing said)
-        {
-          const ts = new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [], changedTouches: [] });
-          kv().dispatchEvent(ts);
-          check("a touch on the keyboard is claimed (touchstart default prevented)", ts.defaultPrevented);
-        }
+        check("Panic lets go of a key held by a finger", heldBefore === 100 && tab("held")[52] === 0, `${heldBefore} → ${tab("held")[52]}`);
+        te("touchend", [], [T(6, xs[1])]);
+        fp(document.body, "pointerup", 45, xs[1], ky, true);
         // the same for the keys of Scale (the key widget)
         first().view.setChain({ ...addModule(emptyChain(), "scale", 0), track: saved.track });
         const sk = (): HTMLElement => card("Scale").querySelector<HTMLElement>(`.w-cell.key[data-key="k1"]`)!;
@@ -6064,6 +6059,17 @@ export async function run(api: RackApi): Promise<void> {
     check("Ctrl + the wheel (a trackpad pinch) zooms in", zoomedIn > 5, String(zoomedIn));
     rackEl.dispatchEvent(new WheelEvent("wheel", { deltaY: 240, ctrlKey: true, bubbles: true, cancelable: true }));
     check("and out", api.zoom() < zoomedIn);
+    {
+      // a zoom draws the displays again at their new size, also with no state coming (stopped): no scaled, blurred pixels
+      api.setZoom(9);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+      const dpr = window.devicePixelRatio || 1;
+      const blurred = [...rackEl.querySelectorAll<HTMLCanvasElement>("canvas.tu-loop, canvas.hd-tape, canvas.ar-roll, canvas.osc-roll, canvas.tu-mcv")].filter((cv) => {
+        const r = cv.getBoundingClientRect();
+        return r.width >= 2 && r.height >= 2 && Math.abs(cv.width - Math.round(r.width * dpr)) > 1;
+      }).map((cv) => `${cv.className} ${cv.width}/${Math.round(cv.getBoundingClientRect().width * dpr)}`);
+      check("a zoom draws the displays again at their new size", blurred.length === 0, blurred.join(", "));
+    }
     api.setZoom(500);
     const tallest = Math.max(...api.rows().map((r) => r.el.offsetHeight));
     check("zooming in stops where the tallest strip fills the area: no scrolling inside a strip", api.zoom() < 500 && tallest <= rackEl.clientHeight, `${api.zoom()} ${tallest} ${rackEl.clientHeight}`);

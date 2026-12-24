@@ -5,7 +5,7 @@
 //   button opens the menu of the knob (connect it: the number on the cable is the scene number, and the button shows it and cannot be dragged).
 // A drag is one step of the undo history. A drag goes on when the Track is drawn again under it (the morph writes the knobs of the scenes, which draws the Track): it listens on the page, not on the widget. (Web code.)
 
-import { cell } from "../../web/widgets/base.ts";
+import { cell, repaintOnResize } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
 import { colourOf, setKnob } from "../../ui/chain.ts";
@@ -222,7 +222,7 @@ export function crossfaderDisplay(mi: number, m: Module, id: string, _state: unk
   wire("b");
 
   let seen = "";
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(paint).observe(cv);
+  repaintOnResize(cv, paint);
   face("a");
   face("b");
   queueMicrotask(refresh);

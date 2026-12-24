@@ -3,7 +3,7 @@
 // last point to the side to make the curve longer or shorter (the other points stay where they are in time). The right mouse button gives the menus: on a point (remove, set sustain point, clear sustain),
 // anywhere else on the curve (add a point here). A double click adds a point, or removes the one it is on. (Web code.)
 
-import { cell } from "../../web/widgets/base.ts";
+import { cell, repaintOnResize } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
 import type { ModuleDisplay, PopupItem, RowHost } from "../../web/moduleviews.ts";
@@ -310,7 +310,7 @@ export function funcgenDisplay(mi: number, m: Module, id: string, _state: unknow
 
   // the points can be edited: a cross hair over the display
   if (editing()) cv.style.cursor = "crosshair";
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(paint).observe(cv);
+  repaintOnResize(cv, paint);
   queueMicrotask(paint);
   return {
     el: c.el,

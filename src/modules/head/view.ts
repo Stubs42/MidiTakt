@@ -5,7 +5,7 @@
 
 import { LINE, placeLabels } from "../../ui/steplabel.ts";
 import { numberedSlotIds } from "../slots.ts";
-import { cell } from "../../web/widgets/base.ts";
+import { cell, repaintOnResize } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
 import { modeOf, resolve, setChoice } from "../../ui/chain.ts";
@@ -536,6 +536,7 @@ export function headDisplay(mi: number, m: Module, id: string, _state: unknown, 
   });
 
   requestAnimationFrame(() => paint());
+  repaintOnResize(cv, paint);
   return {
     el: c.el,
     set: () => undefined,

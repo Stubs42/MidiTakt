@@ -2,7 +2,7 @@
 // preview, edit the editor of the order: 16 steps, a row for every note and octave a step uses; a drag moves the note of a step one position at a time, as a knob. Over the place where a step is (its bar) the cursor is a hand and a click
 // makes the step a rest; anywhere else in its column it is a cross hair and a click puts the step there (a rest becomes a note).
 
-import { cell, u } from "../../web/widgets/base.ts";
+import { cell, repaintOnResize, u } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
 import { colourOf } from "../../ui/chain.ts";
@@ -336,6 +336,7 @@ export function arpDisplay(mi: number, m: Module, id: string, _state: unknown, h
   cv.title = "the cycle as it will play; with a user order: click in a column to put the step there, click on a step to make it a rest, drag a step up or down (one note at a time; the button view: live or edit)";
 
   draw();
+  repaintOnResize(cv, draw);
   return {
     el: c.el,
     set: () => undefined,

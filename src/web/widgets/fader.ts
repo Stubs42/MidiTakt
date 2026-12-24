@@ -7,7 +7,7 @@ import type { Knob } from "../../modules/types.ts";
 // A fader stands for a knob of its module (a Mix channel's level or pan), so it is worked as a knob is: a double click gives it its default back (the next one of its list, the
 // module may say which), and while it is dragged a tip beside the pointer says the value (the Mix's `0` .. `127`, or `100:0` .. `0:100` for a pan).
 
-import { cell, DOUBLE_TAP_MS, forgetTap } from "./base.ts";
+import { cell, DOUBLE_TAP_MS, forgetTap, repaintOnResize } from "./base.ts";
 import { theme } from "./theme.ts";
 import { h } from "../dom.ts";
 import { isHeld } from "../keys.ts";
@@ -322,7 +322,7 @@ export function faderWidget(view: FaderView, on: FaderHandlers): FaderCell {
     document.addEventListener("pointercancel", up);
   });
 
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(paint).observe(cv);
+  repaintOnResize(cv, paint);
   queueMicrotask(paint);
 
   return Object.assign(c, {

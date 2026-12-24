@@ -66,3 +66,11 @@ export function cell(cols: number, rows: number, cls: string, data: Record<strin
   const el = h("div", { class: `w-cell ${cls}`, style: `width:${u(cols)};height:${u(rows)}`, data }, frame);
   return { el, area };
 }
+
+/**
+ * Draw `paint` again whenever `el` changes its size: a canvas keeps its pixels when the page zooms, and a display that is drawn only when
+ * live state comes (none while stopped) would stay scaled and blurred until the next state.
+ */
+export function repaintOnResize(el: Element, paint: () => void): void {
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => paint()).observe(el);
+}

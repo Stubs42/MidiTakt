@@ -1,7 +1,7 @@
 import { colourOf } from "../../ui/chain.ts";
 import { h } from "../../web/dom.ts";
 import type { ModuleDisplay, PopupItem, RowHost, RowView } from "../../web/moduleviews.ts";
-import { cell } from "../../web/widgets/base.ts";
+import { cell, repaintOnResize } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import type { Module } from "../types.ts";
 import { OSC_WIDTH } from "./definition.ts";
@@ -110,6 +110,7 @@ export function oscDisplay(mi: number, m: Module, id: string, _state: unknown, h
     pending = true;
     requestAnimationFrame(paint);
   };
+  repaintOnResize(canvas, requestPaint);
   canvas.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0) return;
     // (the press is the display's: the Track does not pan under it)

@@ -2,7 +2,7 @@
 // repetition, centred on the axis: as long as the echo is loud; with a pan (ping pong, random) the axis is the pan of the note and each line goes right or left from it as far as the echo is panned. The
 // velocity is also the brightness (the module colour, dark: louder is brighter; an echo with no velocity is not drawn). A repetition that is played flashes in the bright colour, as bright as its velocity. A repetition that sounds now is lit. (Web code.)
 
-import { cell } from "../../web/widgets/base.ts";
+import { cell, repaintOnResize } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
 import { setChoice } from "../../ui/chain.ts";
@@ -148,6 +148,7 @@ export function echoDisplay(mi: number, m: Module, id: string, _state: unknown, 
   };
 
   requestAnimationFrame(() => paint());
+  repaintOnResize(cv, paint);
   return {
     el: c.el,
     set: () => undefined,

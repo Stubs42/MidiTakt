@@ -2,10 +2,10 @@
 // key is latched (it stays down until it is latched off), so a chord can be set up. With the velocity from the height (menu, right mouse button) the place on the key is the velocity: the upper end is
 // soft, the lower end loud (a black key is shorter: the height is that of the key that is hit). The keys of the notes that come in are lit too. (Web code.)
 
-import { cell } from "../../web/widgets/base.ts";
+import { cell, repaintOnResize } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
-import { Fingers, onLetGo } from "../../web/fingers.ts";
+import { KeyHolds, onLetGo, type KeyChange } from "../../web/keyholds.ts";
 import { gesture } from "../../web/gesture.ts";
 import { touchNote } from "../../web/touchlog.ts";
 import { noteName } from "../../ui/edit.ts";
@@ -84,8 +84,8 @@ function octaveButtons(mi: number, m: Module, id: string, host: RowHost): Module
   return { el: c.el, set: () => undefined };
 }
 
-/** the fingers on each Keys module (Track id / module id) */
-const fingersOf = new Map<string, Fingers<number>>();
+/** the keys held by hand on each Keys module (Track id / module id) */
+const holdsOf = new Map<string, KeyHolds>();
 
 export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, host: RowHost): ModuleDisplay {
   if (id === "octave") return octaveButtons(mi, m, id, host);
@@ -231,77 +231,81 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     paint();
   };
 
-  // each pointer plays one key while it is down (moving over the keys plays them one after the other); the fingers are the module's, not this drawing's: a Track drawn
-  // anew while a key is held (a short tap of a second finger on a slot) gives them to the new keyboard, which hears their lift
-  const fingerKey = `${host.trackId()}/${m.id}`;
-  const playing = fingersOf.get(fingerKey) ?? new Fingers<number>();
-  fingersOf.set(fingerKey, playing);
-  const release = (pointer: number): void => {
-    const note = playing.up(pointer);
-    if (note !== undefined) put("held", note, 0);
+  // The keys held by hand (src/web/keyholds.ts): the module's, not this drawing's (a Track drawn anew while keys are held keeps them until their fingers lift).
+  const holdKey = `${host.trackId()}/${m.id}`;
+  const holds = holdsOf.get(holdKey) ?? new KeyHolds();
+  holdsOf.set(holdKey, holds);
+  const apply = (changes: KeyChange[]): void => {
+    for (const [note, vel] of changes) put("held", note, vel);
   };
-  // a finger's end is heard on the whole page (wherever it comes up), and a first finger down anywhere lets go of keys whose lift was never heard; a keyboard that is
-  // gone stops listening (the one drawn after it has its fingers)
-  // With three fingers iPadOS stops sending pointer events for some of them, their lift included, and their own touch events too; the
-  // touch events of the other fingers still list every finger on the screen: a touchstart names the fingers that came down, and a held finger missing from the list of
-  // any later touch event (a move of another finger, a lift) came up.
-  const PAGE_EVENTS = ["pointerdown", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel"];
-  const touchesOf = (l: TouchList): { id: number; x: number; y: number }[] => Array.from(l, (t) => ({ id: t.identifier, x: t.clientX, y: t.clientY }));
-  const onPage = (ev: Event): void => {
-    if (!cv.isConnected) {
-      for (const t of PAGE_EVENTS) document.removeEventListener(t, onPage, true);
-      return;
+  // Panic lets go of every key held by hand (src/web/keyholds.ts letGoAll)
+  onLetGo(cv, () => apply(holds.clear()));
+
+  /** A press on a key: with Shift or the latch on it latches the key or lets the latch go, on a latched key it lets it go (these are changes of the project) — true: the key
+   * is not held by this press. */
+  const latchPress = (k: { note: number; vel: number }, shift: boolean): boolean => {
+    const on = (cur.tables?.latched?.[k.note] ?? 0) > 0;
+    if (shift || latchMode() || on) {
+      touchNote(`keys latched ${k.note} ${on ? 0 : k.vel}`);
+      host.apply(setKey(host.chain(), m.id, "latched", k.note, on ? 0 : k.vel), "");
+      return true;
     }
-    if (ev.type === "touchstart") playing.touched(touchesOf((ev as TouchEvent).changedTouches));
-    else if (ev.type.startsWith("touch")) {
-      for (const note of playing.lifted(touchesOf((ev as TouchEvent).touches))) put("held", note, 0);
-    } else if (ev.type === "pointerdown") for (const note of playing.down((ev as PointerEvent).isPrimary)) put("held", note, 0);
-    else release((ev as PointerEvent).pointerId);
+    return false;
   };
-  for (const t of PAGE_EVENTS) document.addEventListener(t, onPage, { capture: true, passive: true });
-  // Panic lets go of every key held by hand, a finger the touch lost included (src/web/fingers.ts letGoAll)
-  onLetGo(cv, () => {
-    playing.down(true);
-    const held = host.chain().modules.find((x) => x.id === m.id)?.tables?.held ?? [];
-    held.forEach((v, n) => {
-      if (v > 0) put("held", n, 0);
-    });
-  });
-  // the keyboard claims its touches: with a third finger Safari on the iPad took fingers away from the page for gestures of its own (text editing), and the page heard
-  // nothing more of them, not even their lift — their keys hung; the pointer events still come
-  cv.addEventListener("touchstart", (ev) => ev.preventDefault(), { passive: false });
+
+  // Fingers: every touch event on the keyboard lists the fingers on it now (`targetTouches`, wherever they are: the events of a touch go to where it began), and
+  // the keys under them are what is held — single fingers are not followed through their own events, which the iPad stopped sending for some of three or four
+  // fingers. The keyboard claims its touches (touchstart default-prevented): Safari's own gestures took fingers away from the page without a word.
+  /** the fingers on this keyboard that hold no key: they latched, let a latch go, or are the second finger of a pinch (src/web/gesture.ts) */
+  const notHolding = new Set<number>();
+  const keyOf = (t: Touch): { note: number; vel: number } | null => {
+    // (a keyboard drawn anew since: its fingers keep the keys they held)
+    if (!cv.isConnected) return null;
+    const r = cv.getBoundingClientRect();
+    return hit(t.clientX - r.left, t.clientY - r.top);
+  };
+  const onTouch = (ev: TouchEvent): void => {
+    if (ev.type === "touchstart") {
+      ev.preventDefault();
+      for (const t of Array.from(ev.changedTouches)) {
+        const k = keyOf(t);
+        if (gesture.pinching || !k || latchPress(k, false)) notHolding.add(t.identifier);
+      }
+    }
+    const on = Array.from(ev.targetTouches).filter((t) => !notHolding.has(t.identifier));
+    apply(holds.hold(cv, on.map((t) => ({ id: t.identifier, key: keyOf(t) }))));
+    if (ev.type === "touchend" || ev.type === "touchcancel") for (const t of Array.from(ev.changedTouches)) notHolding.delete(t.identifier);
+  };
+  for (const t of ["touchstart", "touchmove", "touchend", "touchcancel"]) cv.addEventListener(t, onTouch as EventListener, { passive: false });
+
+  // The mouse (and a pen): its one key while it is down, captured; moving over the keys plays them one after the other.
+  const mouse = {};
+  let mouseId: number | null = null;
   cv.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0) return;
     // the keyboard is the display's: the Track does not pan under it
     ev.stopPropagation();
     ev.preventDefault();
-    // a second finger of a pinch (the first one was elsewhere) is no key (src/web/gesture.ts)
-    if (gesture.pinching) return;
+    // (fingers are the touch events')
+    if (ev.pointerType === "touch") return;
     const { x, y } = local(ev);
     const k = hit(x, y);
-    if (!k) return;
-    if (ev.shiftKey || latchMode()) {
-      // a latch: the key stays down until it is latched off (this is a change of the project)
-      const on = (cur.tables?.latched?.[k.note] ?? 0) > 0;
-      touchNote(`keys latched ${k.note} ${on ? 0 : k.vel}`);
-      host.apply(setKey(host.chain(), m.id, "latched", k.note, on ? 0 : k.vel), "");
-      return;
-    }
-    // a press on a latched key lets it go (with the latch off too)
-    if ((cur.tables?.latched?.[k.note] ?? 0) > 0) {
-      host.apply(setKey(host.chain(), m.id, "latched", k.note, 0), "");
-      return;
-    }
-    playing.set(ev.pointerId, k.note, ev.clientX, ev.clientY);
-    // only the mouse and a pen are captured: a finger stays with what it touched anyway, and Safari on the iPad let a new finger's capture knock out an earlier
-    // finger's (lostpointercapture in the touch log), whose events then went missing — its key hung
-    if (ev.pointerType !== "touch") try {
+    if (!k || latchPress(k, ev.shiftKey)) return;
+    mouseId = ev.pointerId;
+    try {
       cv.setPointerCapture(ev.pointerId);
     } catch {
       // a pointer that is not active (a test): the key is played without the capture
     }
-    put("held", k.note, k.vel);
+    apply(holds.hold(mouse, [{ id: ev.pointerId, key: k }]));
   });
+  const mouseUp = (ev: PointerEvent): void => {
+    if (ev.pointerId !== mouseId) return;
+    mouseId = null;
+    apply(holds.hold(mouse, []));
+  };
+  cv.addEventListener("pointerup", mouseUp);
+  cv.addEventListener("pointercancel", mouseUp);
   /** the key under the pointer and the velocity it would play with */
   const showTip = (x: number, y: number, ev: PointerEvent): void => {
     const k = hit(x, y);
@@ -322,14 +326,9 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
   cv.addEventListener("pointermove", (ev) => {
     const { x, y } = local(ev);
     showTip(x, y, ev);
-    playing.at(ev.pointerId, ev.clientX, ev.clientY);
-    const now = playing.get(ev.pointerId);
-    if (now === undefined) return;
+    if (ev.pointerId !== mouseId) return;
     const k = hit(x, y);
-    if (!k || k.note === now) return;
-    put("held", now, 0);
-    playing.set(ev.pointerId, k.note, ev.clientX, ev.clientY);
-    put("held", k.note, k.vel);
+    if (k) apply(holds.hold(mouse, [{ id: ev.pointerId, key: k }]));
   });
 
   // the menu
@@ -337,7 +336,7 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     ev.preventDefault();
     ev.stopPropagation();
     // (a finger held on a key on a touch screen opens the menu by itself: not while a key is played)
-    if (playing.size > 0) return;
+    if (holds.size > 0) return;
     const fr = cv.parentElement!.getBoundingClientRect();
     anchor.style.left = `${ev.clientX - fr.left}px`;
     anchor.style.top = `${ev.clientY - fr.top}px`;
@@ -352,7 +351,7 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     ]);
   });
 
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(paint).observe(cv);
+  repaintOnResize(cv, paint);
   queueMicrotask(paint);
   return {
     el: c.el,
