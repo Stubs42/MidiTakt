@@ -86,3 +86,18 @@ test("a finger that slides onto another key keeps its touch", () => {
   f.set(2, 60, 300, 300);
   assert.deepEqual(f.lifted([{ id: 9, x: 130, y: 300 }]).sort(), [50 + 2]);
 });
+
+test("let go of everything held by hand (Panic): each keyboard still on the page is asked once; one that is gone is forgotten", async () => {
+  const { onLetGo, letGoAll } = await import("../src/web/fingers.ts");
+  const calls: string[] = [];
+  const a = { isConnected: true };
+  const b = { isConnected: true };
+  onLetGo(a, () => calls.push("a"));
+  onLetGo(b, () => calls.push("b"));
+  b.isConnected = false;
+  letGoAll();
+  assert.deepEqual(calls, ["a"]);
+  b.isConnected = true;
+  letGoAll();
+  assert.deepEqual(calls, ["a", "a"]);
+});

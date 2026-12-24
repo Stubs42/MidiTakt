@@ -73,6 +73,7 @@ import { installGestures } from "./gesture.ts";
 import { installLongPress } from "./longpress.ts";
 import { installTouchShift } from "./touchshift.ts";
 import { installTouchLog } from "./touchlog.ts";
+import { letGoAll } from "./fingers.ts";
 import type { StripView } from "./stripview.ts";
 import { WebMidiIO } from "./webmidi.ts";
 import { applyTheme } from "./widgets/base.ts";
@@ -2335,6 +2336,8 @@ function pageGoes(): void {
 
 /** The panic button: the notes end, and all notes off and all sound off go to every MIDI out. */
 function panic(): void {
+  // the keys held by hand first (a note a lost finger held would sound again: its key is still down)
+  letGoAll();
   syncChains();
   engine.panic();
   say("panic: all notes released");

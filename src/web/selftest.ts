@@ -4309,6 +4309,12 @@ export async function run(api: RackApi): Promise<void> {
           // (the page's other touch helpers hear the lifts)
           xs.forEach((x, i) => fp(document.body, "pointerup", 41 + i, x, ky, i === 0));
         }
+        // Panic lets go of a key held by a finger whose lift never comes
+        fp(kv(), "pointerdown", 45, kx, ky, true);
+        const heldBefore = tab("held")[52];
+        document.querySelector<HTMLElement>(".rackhead button.panic")?.click();
+        check("Panic lets go of a key held by hand (a finger whose lift never came)", heldBefore === 100 && tab("held")[52] === 0, `${heldBefore} → ${tab("held")[52]}`);
+        fp(document.body, "pointerup", 45, kx, ky, true);
         // the same for the keys of Scale (the key widget)
         first().view.setChain({ ...addModule(emptyChain(), "scale", 0), track: saved.track });
         const sk = (): HTMLElement => card("Scale").querySelector<HTMLElement>(`.w-cell.key[data-key="k1"]`)!;
@@ -4321,6 +4327,11 @@ export async function run(api: RackApi): Promise<void> {
         const sRedrawn = sk() !== skBefore;
         fp(document.body, "pointerup", 36, sr.left + sr.width / 2, sr.bottom - 3, true);
         check("a key of Scale held while the Track is drawn anew is let go when the finger comes up", heldPc >= 0 && sRedrawn && stab().every((v) => v === 0), `${heldPc} ${sRedrawn} ${stab().join("")}`);
+        fp(sk(), "pointerdown", 46, sr.left + sr.width / 2, sr.bottom - 3, true);
+        const sBefore = stab()[1];
+        document.querySelector<HTMLElement>(".rackhead button.panic")?.click();
+        check("Panic lets go of a key of Scale held by hand", sBefore > 0 && stab()[1] === 0, `${sBefore} → ${stab()[1]}`);
+        fp(document.body, "pointerup", 46, sr.left + sr.width / 2, sr.bottom - 3, true);
         first().view.setChain({ ...addModule(emptyChain(), "keys", 0), track: saved.track });
         await new Promise((r) => setTimeout(r, 150));
       }

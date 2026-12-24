@@ -2,6 +2,7 @@
 // weight field beside each one. A press plays the key while it is held; Shift, or latch in the menu (for a finger), latches it (it stays down until it is latched off); a press on a latched key lets it go.
 // The name of the lowest key (C4) is a handle: drag it up and down for the octave. Page up and Page down over the keys do the same. The menu (right mouse button) switches the weights on and off. (Web code.)
 
+import { onLetGo } from "../../web/fingers.ts";
 import { keyWidget } from "../../web/widgets/key.ts";
 import { noteName } from "../../ui/edit.ts";
 import { setChoice, setKnob } from "../../ui/chain.ts";
@@ -90,6 +91,14 @@ export function scaleKeyEl(mi: number, m: Module, it: LayoutItem, host: RowHost)
   };
 
   let holding = false;
+  const letGo = (): void => {
+    if (!holding) return;
+    holding = false;
+    const next = setScaleKey(host.chain(), m.id, "held", pc, 0);
+    host.setSilently(next);
+    cur = next.modules.find((x) => x.id === m.id) ?? cur;
+    widget.el.classList.toggle("on", (cur.tables?.latched?.[pc] ?? 0) > 0 || (incomingOf.get(m.id)?.has(pc) ?? false));
+  };
   const widget = keyWidget(
     {
       id: it.key!, on: down, latched, black: !!it.black, extend: it.extend,
@@ -115,7 +124,9 @@ export function scaleKeyEl(mi: number, m: Module, it: LayoutItem, host: RowHost)
           host.apply(setScaleKey(host.chain(), m.id, "latched", pc, 0), "");
           return;
         }
-        try {
+        // only the mouse and a pen are captured: a finger stays with what it touched anyway, and Safari on the iPad let a new finger's capture knock out an earlier
+        // finger's (lostpointercapture in the touch log), whose events then went missing — its key hung
+        if (ev.pointerType !== "touch") try {
           widget.el.setPointerCapture(ev.pointerId);
         } catch {
           // a pointer that is not active (a test): the key is played without the capture
@@ -129,14 +140,7 @@ export function scaleKeyEl(mi: number, m: Module, it: LayoutItem, host: RowHost)
         };
         put(SCALE_VELOCITY);
       },
-      up: () => {
-        if (!holding) return;
-        holding = false;
-        const next = setScaleKey(host.chain(), m.id, "held", pc, 0);
-        host.setSilently(next);
-        cur = next.modules.find((x) => x.id === m.id) ?? cur;
-        widget.el.classList.toggle("on", (cur.tables?.latched?.[pc] ?? 0) > 0 || (incomingOf.get(m.id)?.has(pc) ?? false));
-      },
+      up: () => letGo(),
       // the name of the lowest key: a drag up and down is the octave
       label: (ev) => {
         ev.stopPropagation();
@@ -168,6 +172,8 @@ export function scaleKeyEl(mi: number, m: Module, it: LayoutItem, host: RowHost)
   // (the element of this key replaces the one drawn before: one for each key, so nothing piles up)
   const els = keyEls.get(m.id) ?? new Map<number, HTMLElement>();
   els.set(pc, widget.el);
+  // (Panic lets go of a key held by hand too)
+  onLetGo(widget.el, letGo);
   keyEls.set(m.id, els);
   // the octave: Page up / Page down while the pointer is over the keys
   widget.el.addEventListener("pointerenter", () => {

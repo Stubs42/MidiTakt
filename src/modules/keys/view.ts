@@ -5,7 +5,7 @@
 import { cell } from "../../web/widgets/base.ts";
 import { theme } from "../../web/widgets/theme.ts";
 import { h } from "../../web/dom.ts";
-import { Fingers } from "../../web/fingers.ts";
+import { Fingers, onLetGo } from "../../web/fingers.ts";
 import { gesture } from "../../web/gesture.ts";
 import { touchNote } from "../../web/touchlog.ts";
 import { noteName } from "../../ui/edit.ts";
@@ -259,6 +259,14 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
     else release((ev as PointerEvent).pointerId);
   };
   for (const t of PAGE_EVENTS) document.addEventListener(t, onPage, { capture: true, passive: true });
+  // Panic lets go of every key held by hand, a finger the touch lost included (src/web/fingers.ts letGoAll)
+  onLetGo(cv, () => {
+    playing.down(true);
+    const held = host.chain().modules.find((x) => x.id === m.id)?.tables?.held ?? [];
+    held.forEach((v, n) => {
+      if (v > 0) put("held", n, 0);
+    });
+  });
   cv.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0) return;
     // the keyboard is the display's: the Track does not pan under it
@@ -282,7 +290,9 @@ export function keysDisplay(mi: number, m: Module, id: string, _state: unknown, 
       return;
     }
     playing.set(ev.pointerId, k.note, ev.clientX, ev.clientY);
-    try {
+    // only the mouse and a pen are captured: a finger stays with what it touched anyway, and Safari on the iPad let a new finger's capture knock out an earlier
+    // finger's (lostpointercapture in the touch log), whose events then went missing — its key hung
+    if (ev.pointerType !== "touch") try {
       cv.setPointerCapture(ev.pointerId);
     } catch {
       // a pointer that is not active (a test): the key is played without the capture

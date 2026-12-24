@@ -55,15 +55,15 @@ test("a learn is answered by the MIDI in of its Track and the message is not pla
   assert.equal(sent.length, 2, "after the answer the controllers are played again");
 });
 
-test("the panic ends what sounds and sends all notes off and all sound off once for each output and channel; a note on the same port and channel is ended once", () => {
+test("the panic ends every pitch with its own note-off (synths that ignore all notes off, AUv3 in AUM) and sends all notes off and all sound off, once for each output and channel", () => {
   const { engine, sent } = rig();
   engine.setTracks([{ id: "A", chain: thru("A") }, { id: "B", chain: thru("B") }]);
   engine.midi([0x90, 60, 100], 0, "KEYS");
   sent.length = 0;
   engine.panic();
-  const offs = sent.filter((x) => x.bytes[0] === 0x80);
+  const offs = sent.filter((x) => x.bytes[0] === 0x80).map((x) => x.bytes[1]);
   const ccs = sent.filter((x) => x.bytes[0] === 0xb0).map((x) => x.bytes[1]);
-  assert.equal(offs.length, 1, "both Tracks played C4 on SYNTH channel 1: the device has it on once, one note-off ends it");
+  assert.deepEqual([...offs].sort((a, b) => a - b), Array.from({ length: 128 }, (_, n) => n), "both Tracks play on SYNTH channel 1: each pitch is ended once, C4 too");
   assert.deepEqual(ccs, [123, 120], "the same device and channel: once");
 });
 

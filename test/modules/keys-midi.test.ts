@@ -57,3 +57,33 @@ test("keys into MIDI out: keys that change in the same frame (quick fingers) lea
     }
   }
 });
+
+test("keys into MIDI out: wild playing (random keys down and up, slides, several in one frame) never leaves a note hanging, and what sounds is what is down", () => {
+  let seed = 7;
+  const rnd = (n: number): number => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed % n;
+  };
+  for (let round = 0; round < 40; round++) {
+    const k = build();
+    const down = new Set<number>();
+    for (let step = 0; step < 300; step++) {
+      const n = 48 + rnd(12);
+      const slide = rnd(4) === 0 && down.size > 0;
+      if (slide) {
+        // a finger slides from a key it holds onto another one, in the same frame
+        const from = [...down][rnd(down.size)];
+        down.delete(from);
+        k.key(from, 0, 0);
+        if (!down.has(n)) { down.add(n); k.key(n, 100, rnd(2)); }
+      } else if (down.has(n)) { down.delete(n); k.key(n, 0, rnd(2)); }
+      else if (down.size < 8) { down.add(n); k.key(n, 100, rnd(2)); }
+    }
+    k.frame();
+    k.frame();
+    assert.deepEqual(k.hanging().sort(), [...down].sort(), `round ${round}: what sounds is what is down`);
+    for (const n of [...down]) k.key(n, 0, rnd(2));
+    for (let i = 0; i < 5; i++) k.frame();
+    assert.deepEqual(k.hanging(), [], `round ${round}: nothing hangs`);
+  }
+});

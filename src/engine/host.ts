@@ -37,3 +37,7 @@ window.addEventListener("message", (ev: MessageEvent<ToEngine>) => {
   if (ev.origin !== parentOrigin || ev.source !== window.parent) return;
   host.receive(ev.data);
 });
+
+// The frame goes with the page (a reload, a closed tab): it ends its own notes. The page's request to end them comes in the same moment and was not always handled
+// before the frame was gone: notes hung after a reload. The engine in the server does not have this: it plays on through a reload of a screen.
+window.addEventListener("pagehide", () => host.receive({ t: "call", m: "releaseNotes", a: [] }));

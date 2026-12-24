@@ -413,21 +413,31 @@ export class Engine {
     this.scheduleWakeup();
   }
 
-  /** The panic button: the notes end, and all notes off and all sound off go to every MIDI out (once for each device and channel). */
+  /** The panic button: the notes end, and to every MIDI out (once for each device and channel) a note-off for each of the 128 pitches, all notes off and all sound
+   * off. The note-offs go out whether the engine knows the note or not: a synth that ignores all notes off (AUv3 in AUM) kept a note that a lost finger or the page
+   * before a reload left on. */
   panic(): void {
-    this.releaseNotes();
-    const done = new Set<string>();
+    const outs = new Map<string, { dev: string; ch: number }>();
     for (const t of this.tracks) {
       const route = liveRouteOf(t.chain);
-      for (const o of route ? outputsOfRoute(route) : []) {
-        if (!o.outDevice) continue;
-        const key = `${o.outDevice}/${o.outChannel}`;
-        if (done.has(key)) continue;
-        done.add(key);
-        this.ports.sendTo(o.outDevice, [0xb0 | (o.outChannel - 1), 123, 0]);
-        this.ports.sendTo(o.outDevice, [0xb0 | (o.outChannel - 1), 120, 0]);
+      for (const o of route ? outputsOfRoute(route) : []) if (o.outDevice) outs.set(`${o.outDevice}|${o.outChannel - 1}`, { dev: o.outDevice, ch: o.outChannel - 1 });
+    }
+    // what sounds ends; a note-off on a device and channel that gets all of them below is left to those
+    for (const t of this.tracks) {
+      for (const o of t.path.releaseAll()) {
+        const dev = (o as OutMessage).device ?? (liveRouteOf(t.chain) ?? t.lastRoute)?.outDevice ?? "";
+        const kind = o[0] & 0xf0;
+        if ((kind === 0x80 || (kind === 0x90 && o[2] === 0)) && outs.has(`${dev}|${o[0] & 0x0f}`)) continue;
+        if (dev) this.send(t, dev, o);
       }
     }
+    for (const [key, { dev, ch }] of outs) {
+      for (let n = 0; n < 128; n++) this.ports.sendTo(dev, [0x80 | ch, n, 0]);
+      this.ports.sendTo(dev, [0xb0 | ch, 123, 0]);
+      this.ports.sendTo(dev, [0xb0 | ch, 120, 0]);
+      for (const k of [...this.onWire]) if (k.startsWith(`${key}|`)) this.onWire.delete(k);
+    }
+    this.scheduleWakeup();
   }
 
   /** The engine is being discarded by its host. */

@@ -97,3 +97,17 @@ export class Fingers<T> {
     return this.held.size;
   }
 }
+
+/** What keyboards on the page do to let go of every key a finger or the mouse holds (Panic: a note the touch lost hung on, Panic did not end it). */
+const letGos: { el: { isConnected: boolean }; fn: () => void }[] = [];
+
+/** `fn` lets go of every key held by hand on the keyboard `el`, while `el` is on the page. */
+export function onLetGo(el: { isConnected: boolean }, fn: () => void): void {
+  letGos.push({ el, fn });
+}
+
+/** Let go of every key held by hand on the page (a keyboard drawn anew since is forgotten). */
+export function letGoAll(): void {
+  for (let i = letGos.length - 1; i >= 0; i--) if (!letGos[i].el.isConnected) letGos.splice(i, 1);
+  for (const l of [...letGos]) l.fn();
+}
