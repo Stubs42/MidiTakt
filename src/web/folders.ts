@@ -68,6 +68,9 @@ async function load(): Promise<DirHandle | null> {
   }
 }
 
+/** Whether the browser can let the user pick a folder (the iPad cannot). */
+export const hasFolderPicker = (): boolean => typeof (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker === "function";
+
 /** Ask the user for the Projects folder and keep it. Returns its name, or null when cancelled (or the browser has no folder picker). */
 export async function chooseProjectsFolder(): Promise<string | null> {
   const w = window as unknown as { showDirectoryPicker?(opts: unknown): Promise<DirHandle> };

@@ -23,7 +23,7 @@ import { turingBridge } from "./turingbridge.ts";
 import { mixBridge } from "./mixbridge.ts";
 import { MidiMonitor } from "../platform/monitor.ts";
 import { createMonitorView } from "./monitorview.ts";
-import { chooseProjectsFolder, dialogId, projectsFolderName, startFolder } from "./folders.ts";
+import { chooseProjectsFolder, dialogId, hasFolderPicker, projectsFolderName, startFolder } from "./folders.ts";
 import type { FileKind } from "./folders.ts";
 import { PC_NAMES } from "../modules/harmony/core.ts";
 import { freeHue, freeStripName, newProject, newStrip, newTrackId, orderProblem, STRIP_HUES, parseProject, parseStrip, serializeProject, serializeStrip } from "../ui/project.ts";
@@ -515,6 +515,26 @@ function download(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+/**
+ * A browser without a save dialog (the iPad): the file goes to the share sheet, where "Save to Files" lets the user pick the folder;
+ * without a share sheet for files it is downloaded. Null: the user closed the share sheet.
+ */
+async function shareOrDownload(name: string, text: string): Promise<"shared" | "download" | null> {
+  const nav = navigator as Navigator & { canShare?(data: { files: File[] }): boolean; share?(data: { files: File[] }): Promise<void> };
+  const file = new File([text], name, { type: "application/json" });
+  if (nav.share && nav.canShare?.({ files: [file] })) {
+    try {
+      await nav.share({ files: [file] });
+      return "shared";
+    } catch (e) {
+      if ((e as { name?: string }).name === "AbortError") return null;
+      // (not allowed, the tap too long ago: downloaded as before)
+    }
+  }
+  download(name, text);
+  return "download";
+}
+
 /** Pick a file to read: the browser's picker where there is one, else an input element. */
 async function pickFile(kind: FileKind): Promise<{ text: string; handle: FileHandleLike | null } | null> {
   const w = fsWindow();
@@ -539,15 +559,12 @@ async function pickFile(kind: FileKind): Promise<{ text: string; handle: FileHan
 }
 
 /** Write text to a file the user picks (or to the handle we have). */
-async function saveFile(name: string, text: string, handle: FileHandleLike | null, kind: FileKind): Promise<FileHandleLike | null | "download"> {
+async function saveFile(name: string, text: string, handle: FileHandleLike | null, kind: FileKind): Promise<FileHandleLike | null | "shared" | "download"> {
   const w = fsWindow();
   try {
     const startIn = handle || !w.showSaveFilePicker ? undefined : await startFolder(kind, true);
     const h2 = handle ?? (w.showSaveFilePicker ? await w.showSaveFilePicker({ suggestedName: name, types: JSON_TYPES, id: dialogId(kind), ...(startIn ? { startIn } : {}) }) : null);
-    if (!h2) {
-      download(name, text);
-      return "download";
-    }
+    if (!h2) return await shareOrDownload(name, text);
     const out = await h2.createWritable();
     await out.write(text);
     await out.close();
@@ -1148,7 +1165,7 @@ async function saveProject(asNew: boolean): Promise<void> {
   const text = serializeProject(snapshot());
   const r = await saveFile(`${project.name}.json`, text, asNew ? null : fileHandle, { kind: "project" });
   if (r === null) return;
-  if (r !== "download") {
+  if (typeof r !== "string") {
     fileHandle = r;
     project = { ...project, name: r.name.replace(/\.json$/i, "") || project.name };
   }
@@ -1157,7 +1174,7 @@ async function saveProject(asNew: boolean): Promise<void> {
   session.reset();
   updateHistoryButtons();
   renderHeader();
-  say(r === "download" ? "saved as a download" : `saved ${r.name}`);
+  say(r === "download" ? "saved as a download" : r === "shared" ? `saved ${project.name}.json` : `saved ${r.name}`);
 }
 
 function newProjectAsk(): void {
@@ -2605,6 +2622,10 @@ void templates.warm();
 
 /** Ask for the Projects folder: the dialogs then start in it (projects), in Tracks (Tracks) and in Presets/<module> (presets). */
 async function setProjectsFolder(): Promise<void> {
+  if (!hasFolderPicker()) {
+    say("this browser cannot choose a folder; Save opens the share sheet");
+    return;
+  }
   const n = await chooseProjectsFolder();
   if (n === null) return;
   projectsFolder = n;
