@@ -1,5 +1,5 @@
 // Touch gestures of the rack: a pinch with two fingers (or Ctrl + the wheel, which is also what a
-// trackpad pinch sends) zooms the strips, around the point under the mouse or between the fingers. While two fingers are down nothing else may react to them:
+// trackpad pinch sends) zooms the strips, around the point under the mouse or between the fingers; two fingers moved together pan, wherever they are. While two fingers are down nothing else may react to them:
 // the drags of knobs, of the chain and of module headers look at `gesture.pinching`.
 
 import { PLAIN_TAPS } from "./touchshift.ts";
@@ -14,6 +14,9 @@ export interface ZoomHooks {
   get(): number;
   /** set it (the page clamps it to what fits), around the point `at` (client pixels): what is under it stays under it */
   set(u: number, at?: { x: number; y: number }): void;
+  /** two fingers moved together: `dx`, `dy` is how far the point between them has moved since they came down at `at` (the content follows; `at` picks the strip that scrolls
+   * sideways). The whole distance, not a step: the page sets the scroll from where it was, and the pixels it rounds to do not add up */
+  pan?(dx: number, dy: number, at: { x: number; y: number }): void;
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -28,6 +31,10 @@ export function installGestures(rack: HTMLElement, zoom: ZoomHooks, doc: EventTa
   let playing = false;
   let d0 = 0;
   let u0 = 0;
+  /** where the point between the two fingers came down, and where it was at the last move */
+  let start = { x: 0, y: 0 };
+  let last = { x: 0, y: 0 };
+  const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   const end = (ev: PointerEvent) => {
     if (!touches.delete(ev.pointerId)) return;
     if (touches.size < 2 && gesture.pinching) {
@@ -49,6 +56,8 @@ export function installGestures(rack: HTMLElement, zoom: ZoomHooks, doc: EventTa
       const [a, b] = [...touches.values()];
       d0 = Math.max(1, dist(a, b));
       u0 = zoom.get();
+      start = mid(a, b);
+      last = start;
       gesture.pinching = true;
     }
   }, true);
@@ -59,7 +68,13 @@ export function installGestures(rack: HTMLElement, zoom: ZoomHooks, doc: EventTa
     p.y = ev.clientY;
     if (touches.size >= 2 && gesture.pinching) {
       const [a, b] = [...touches.values()];
-      zoom.set(u0 * (dist(a, b) / d0), { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const m = mid(a, b);
+      // spread or pinch zooms around the point between the fingers, moving them together pans (both at once, as a map; iPad pan)
+      // (only a real change of the spread zooms: a zoom to the same size would still move the view a little around the point)
+      const u = u0 * (dist(a, b) / d0);
+      if (Math.abs(u - zoom.get()) > zoom.get() * 0.002) zoom.set(u, m);
+      if (zoom.pan && (m.x !== last.x || m.y !== last.y)) zoom.pan(m.x - start.x, m.y - start.y, start);
+      last = m;
       ev.preventDefault();
     }
   }, true);

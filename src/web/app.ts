@@ -79,6 +79,7 @@ import { WebMidiIO } from "./webmidi.ts";
 import { applyTheme } from "./widgets/base.ts";
 import { mountGallery } from "./widgets/gallery.ts";
 import type { MixViewState } from "../modules/mix/live.ts";
+import { edition } from "./edition.ts";
 
 const PROJECT_KEY = storageKey("project");
 
@@ -2612,6 +2613,25 @@ function openStripMenu(row: Row, x: number, y: number): void {
   openMenu({ x, y }, trackItems(row), `Track: ${row.data.name}`);
 }
 
+/** Whether this page was loaded by a reload (the demo notice is shown when the page is opened, not on a reload). */
+function reloaded(): boolean {
+  const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return nav?.type === "reload";
+}
+
+/** The notice of the demo (the website's copy, src/web/edition.ts): what it is for, and that an install plays steadily. OK or a click beside it closes it. */
+function showDemoNotice(): void {
+  document.querySelector(".demonotice")?.remove();
+  const close = (): void => veil.remove();
+  const box = h("div", { class: "demobox", attrs: { role: "dialog", "aria-label": `${APP_NAME} demo` } },
+    h("h2", { text: `This is the demo of ${APP_NAME}` }),
+    h("p", { text: `You can try everything here without installing ${APP_NAME}. It is not meant for playing live: the engine runs in this browser page, so the MIDI it sends can stutter while you scroll, zoom or switch to another app.` }),
+    h("p", {}, `For steady timing, install ${APP_NAME} and run it as a server: see `, h("a", { text: "Running " + APP_NAME, attrs: { href: "docs/start/running.html", target: "_blank", rel: "noopener" } }), " in the docs."),
+    h("div", { class: "demook" }, h("button", { text: "OK", on: { click: close } })));
+  const veil = h("div", { class: "demonotice", on: { click: (ev: Event) => { if (ev.target === veil) close(); } } }, box);
+  document.body.append(veil);
+}
+
 /** The name of the Projects folder the file dialogs start in (null: none given yet); read once at the start. */
 let projectsFolder: string | null = null;
 void projectsFolderName().then((n) => {
@@ -3282,6 +3302,7 @@ function renderHeader(): void {
   els.head.replaceChildren(
     h("button", { class: "panic", text: "Panic", title: "all notes off on every MIDI out (Ctrl+.)", on: { click: panic } }),
     projectBtn, projectName,
+    ...(edition.demo ? [h("button", { class: "demo", text: "Demo", title: `the demo of ${APP_NAME}: what it is for`, on: { click: showDemoNotice } })] : []),
     h("span", { class: "hgroup" }, histEls.undo = h("button", { text: "Undo", title: "undo the last change (Ctrl+Z); enough undos lead back to the state the project was loaded or saved in", on: { click: () => stepHistory("undo") } }) as HTMLButtonElement, histEls.redo = h("button", { text: "Redo", title: "redo what was undone (Ctrl+Shift+Z)", on: { click: () => stepHistory("redo") } }) as HTMLButtonElement, histEls.snap = h("button", { text: "Snapshot", title: "keep the state of the project now (one snapshot: it replaces the one before)", on: { click: takeSnapshot } }) as HTMLButtonElement, histEls.recall = h("button", { text: "Recall", title: "go back to the snapshot (an undo goes back to where you were)", on: { click: () => stepHistory("recall") } }) as HTMLButtonElement),
     headEls.clock,
     h("span", { class: "spacer" }),
@@ -3403,9 +3424,36 @@ function boot(): void {
   }
   app.append(els.head, els.rack, monitorView.el, els.status);
   els.status.hidden = true;
+  if (edition.demo && !reloaded()) showDemoNotice();
   registerCommands();
   // a zoom (wheel, pinch) and a resize of the window are done at most once a frame: the steps in between are joined (every one lays out all the Tracks, on the thread the MIDI runs on)
-  installGestures(els.rack, { get: () => zoomWanted ?? zoomU, set: requestZoom });
+  // two fingers pan: the strips area up and down, sideways the strip where they came down (found once: a pan up or down brings other strips under that point)
+  let panAt: { x: number; y: number } | null = null;
+  let panStrip: HTMLElement | null = null;
+  let top0 = 0;
+  let left0 = 0;
+  /** the scroll as the last pan left it (read back: the browser rounds it) */
+  let topSet = 0;
+  let leftSet = 0;
+  const pan = (dx: number, dy: number, at: { x: number; y: number }): void => {
+    if (at !== panAt) {
+      // a new pair of fingers: where the area and the strip stood
+      panAt = at;
+      panStrip = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>(".chain") ?? null;
+      top0 = topSet = els.rack.scrollTop;
+      left0 = leftSet = panStrip?.scrollLeft ?? 0;
+    }
+    // what moved the scroll meanwhile (the zoom keeps the point between the fingers in place) is kept: the pan goes on from there
+    top0 += els.rack.scrollTop - topSet;
+    if (panStrip) left0 += panStrip.scrollLeft - leftSet;
+    els.rack.scrollTop = top0 - dy;
+    topSet = els.rack.scrollTop;
+    if (panStrip) {
+      panStrip.scrollLeft = left0 - dx;
+      leftSet = panStrip.scrollLeft;
+    }
+  };
+  installGestures(els.rack, { get: () => zoomWanted ?? zoomU, set: requestZoom, pan });
   installLongPress(document);
   installTouchShift(window);
   installTouchLog(window);

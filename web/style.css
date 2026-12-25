@@ -1234,3 +1234,13 @@ body.offline main.rack { pointer-events: none; opacity: 0.55; }
 
 /* the pictures of the docs (src/web/docpictures.ts): a module without its colour bar */
 .docpictures .mod { border-top-color: var(--line); }
+
+/* the demo of the website (src/web/edition.ts): its notice and its mark in the header */
+.demonotice { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
+.demobox { max-width: min(520px, 90vw); background: var(--panel2); border: 1px solid var(--accent); border-radius: 8px; padding: 18px 22px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); line-height: 1.45; }
+.demobox h2 { margin: 0 0 10px; font-size: 18px; }
+.demobox p { margin: 0 0 10px; }
+.demobox a { color: var(--accent); }
+.demook { display: flex; justify-content: flex-end; margin-top: 6px; }
+.demook button { min-width: 80px; }
+.rackhead button.demo { color: #ffb347; border-color: #ffb347; }

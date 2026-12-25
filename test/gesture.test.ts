@@ -10,10 +10,11 @@ function setup() {
   const rack = new EventTarget();
   const doc = new EventTarget();
   const zooms: number[] = [];
+  const pans: string[] = [];
   let u = 10;
-  installGestures(rack as HTMLElement, { get: () => u, set: (v) => { u = v; zooms.push(v); } }, doc, (ev) => (ev as unknown as { keys: boolean }).keys);
+  installGestures(rack as HTMLElement, { get: () => u, set: (v) => { u = v; zooms.push(v); }, pan: (dx, dy, at) => pans.push(`${dx} ${dy} at ${at.x} ${at.y}`) }, doc, (ev) => (ev as unknown as { keys: boolean }).keys);
   gesture.pinching = false;
-  return { rack, doc, zooms };
+  return { rack, doc, zooms, pans };
 }
 
 test("two fingers moving apart zoom", () => {
@@ -61,4 +62,29 @@ test("the first finger elsewhere: a second finger on the keys pinches (and is no
   assert.equal(gesture.pinching, true);
   rack.dispatchEvent(touch("pointermove", 2, 300, 100, false, true));
   assert.equal(zooms.length, 1);
+});
+
+test("two fingers moving together pan by how far the point between them has moved since they came down, the strip chosen where they came down", () => {
+  const { rack, pans } = setup();
+  rack.dispatchEvent(touch("pointerdown", 1, 100, 100, true));
+  rack.dispatchEvent(touch("pointerdown", 2, 200, 100, false));
+  rack.dispatchEvent(touch("pointermove", 1, 80, 110, true));
+  rack.dispatchEvent(touch("pointermove", 2, 180, 110, false));
+  assert.deepEqual(pans, ["-10 5 at 150 100", "-20 10 at 150 100"]);
+});
+
+test("two fingers on keys that are played do not pan", () => {
+  const { rack, pans } = setup();
+  rack.dispatchEvent(touch("pointerdown", 1, 100, 100, true, true));
+  rack.dispatchEvent(touch("pointerdown", 2, 130, 100, false, true));
+  rack.dispatchEvent(touch("pointermove", 1, 50, 150, true, true));
+  rack.dispatchEvent(touch("pointermove", 2, 80, 150, false, true));
+  assert.deepEqual(pans, []);
+});
+
+test("one finger never pans by the gesture (the strip pans it itself)", () => {
+  const { rack, pans } = setup();
+  rack.dispatchEvent(touch("pointerdown", 1, 100, 100, true));
+  rack.dispatchEvent(touch("pointermove", 1, 50, 150, true));
+  assert.deepEqual(pans, []);
 });
