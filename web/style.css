@@ -510,10 +510,10 @@ button.learnbtn.on { background: var(--accent); border-color: var(--accent); col
 .w-cell.vfield .vf-name { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--u) * 1); color: var(--dim); padding-bottom: calc(var(--u) * .1); }
 .w-cell.vfield.labelled .vf-input { height: calc(var(--u) * 2.6); }
 /* a field that is a knob: the scale of its input, a thin bar under the number in the colour of its source (set by the widget), from the middle; a field that does not apply is dimmed */
-.w-cell.vfield .vf-scale { position: absolute; bottom: 2px; height: 2px; border-radius: 1px; background: var(--dim); pointer-events: none; }
-.w-cell.vfield .vf-dots { position: absolute; inset: auto 5px 2px; height: 2px; background: var(--line); pointer-events: none; }
-.w-cell.vfield .vf-dots i { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 5px; height: 5px; border-radius: 50%; }
-.w-cell.vfield .vf-dots .source { width: 8px; height: 8px; }
+.w-cell.vfield .vf-scale { position: absolute; bottom: calc(var(--u) * .25); height: calc(var(--u) * .25); border-radius: calc(var(--u) * .125); background: var(--dim); pointer-events: none; }
+.w-cell.vfield .vf-dots { position: absolute; inset: auto calc(var(--u) * .625) calc(var(--u) * .25); height: calc(var(--u) * .25); background: var(--line); pointer-events: none; }
+.w-cell.vfield .vf-dots i { position: absolute; top: 50%; transform: translate(-50%, -50%); width: calc(var(--u) * .625); height: calc(var(--u) * .625); border-radius: 50%; }
+.w-cell.vfield .vf-dots .source { width: var(--u); height: var(--u); }
 .w-cell.vfield .vf-dots .value { background: white; }
 .w-cell.vfield.labelled .vf-box { height: calc(var(--u) * 2.6); }
 .w-cell.vfield.off .vf-input { opacity: var(--k-dimmed, .45); }
