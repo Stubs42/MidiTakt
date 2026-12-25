@@ -321,7 +321,8 @@ main.rack input { -webkit-user-select: text; user-select: text; }
 .status[hidden] { display: none; }
 .status { justify-content: center; }
 @media (pointer: coarse) {
-  button, select, input { min-height: 36px; }
+  /* finger-sized in the header and the menus; not in the strips, whose sizes all follow the zoom (--u): a fixed height there stops a field from shrinking */
+  :where(button, select, input):where(:not(main.rack *)) { min-height: 36px; }
   .rackmenu .pitem, .popup .pitem { padding: 12px 14px; }
 }
 @media (max-width: 700px) {
