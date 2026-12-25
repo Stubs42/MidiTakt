@@ -16,7 +16,7 @@ MidiTakt works with a finger as it does with a mouse: on a tablet, or on a lapto
 - **Long press**: hold the finger still for half a second. When the menu opens, lifting the finger presses nothing. Moving the finger before that makes it a drag.
 - **Buttons you hold** (a gate button such as Repeat, a push button of a Knobs module) do not open their menu while you hold them: long-press their **name** instead. With a mouse, a right click on the button opens it as usual.
 - **Tap, then touch again**: touch the spot you just tapped right away again, within about a third of a second and about a finger's width away. That finger holds Shift until it comes up. A tap after a drag or after a long hold does not count.
-- **Two fingers** scroll anywhere, also over knobs, fields and buttons, so you need no empty spot: up and down scrolls the Tracks, sideways the Track where the fingers came down. Zoom and scroll at once, as on a map. On keys you play, a second finger plays instead.
+- **Two fingers** scroll anywhere, also over knobs, fields and buttons, so you need no empty spot: up and down scrolls the Tracks, sideways the Track where the fingers came down. Zoom and scroll at once, as on a map. The zoom starts only when the fingers clearly spread or pinch, so a scroll with two fingers stays a scroll. On keys you play, a second finger plays instead.
 - **Keys you play** (a Keys, a Scale, a Harmony, the keys of the scenes): quick taps stay taps and play, however fast they follow each other. On a Keys or a Scale, latch a key with **latch**.
 
 ## Moving things
@@ -45,6 +45,6 @@ Safari on the iPad has no MIDI: a page cannot reach the MIDI devices there. Two 
 - **The iPad as a second screen** of a computer that runs MidiTakt and plays the MIDI: see [Several screens](../together/screens.md).
 
 - **Keep MidiTakt on screen.** The iPad stops a browser page that is out of sight, and the music stops with it. Put the browser and your synth app (AUM, for example) side by side in **Split View** or **Stage Manager**, or bring the synth app in with **Slide Over**: a page that can be seen keeps playing.
-- **Saving**: the iPad has no save dialog for pages. **Save** and every export open the share sheet; **Save to Files** there lets you pick the folder. The iPad cannot give a page a Projects folder.
+- **Saving**: the iPad has no save dialog for pages. **Save** and every export open the share sheet; **Save to Files** there lets you pick the folder. The iPad offers the share sheet only to a page over **https**: the website, or your own computer with HTTPS (see [HTTPS for a tablet](running.md#https-for-a-tablet)); over plain http the file is downloaded. The iPad cannot give a page a Projects folder.
 
 On a small screen, the **▴** at the right end of the header puts it in one line: see [The screen](screen.md#the-header).

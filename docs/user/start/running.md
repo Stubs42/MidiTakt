@@ -46,6 +46,22 @@ On another screen open **http://<the address of the first computer>:8070/** (on 
 
 A device plugged into another screen can join the patch too: **Project ▸ Remote devices**. Chrome gives MIDI to a page from another computer only when you name that address once in `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (for example `http://192.168.1.20:8070`), then restart Chrome.
 
+## HTTPS for a tablet
+
+A page from another computer over plain `http://` may not use everything a browser keeps for secure pages. On an iPad, **Save** then cannot open the share sheet and only downloads. Over HTTPS it works as on the website. You set it up once:
+
+1. Make the certificates: `npm run cert` in the MidiTakt folder. The first time it makes a certificate authority of your own (`certs/ca.crt`). Run it again when the computer has a new address: the tablet keeps trusting it.
+2. Start MidiTakt with HTTPS: `HTTPS=1 HOST=0.0.0.0 ENGINE=server npm run app` (on Windows, in PowerShell: `$env:HTTPS="1"; $env:HOST="0.0.0.0"; $env:ENGINE="server"; npm run app`). On Windows `npm run cert` uses the OpenSSL that comes with Git for Windows.
+3. On the iPad, in **Safari**, open **https://<the address of the computer>:8070/miditakt-ca.crt**. Safari warns that the connection is not private: go on (*Show Details › visit this website*). Allow the download of the profile.
+4. **Settings › General › VPN & Device Management**: install the profile *MidiTakt on …*.
+5. **Settings › General › About › Certificate Trust Settings**: switch on full trust for *MidiTakt on …*.
+
+Then open **https://<the address of the computer>:8070/** in your MIDI browser app. The address now starts with **https**.
+
+A computer trusts it the same way: import `certs/ca.crt` as a trusted authority in its browser or system settings. Chrome then gives MIDI to the page without the flag above.
+
+> **Note** `certs/ca.key` is the key of your authority: whoever has it can make certificates your tablet trusts. Keep it on this computer; it is not in git.
+
 ## Your projects
 
 **Project ▾ › Save** (Ctrl+S) saves the project as a file, **Open** (Ctrl+O) opens one. The server also keeps the project it plays, so a reload or a second screen finds it as it is. **Project ▾ › Application › Projects folder…** picks the folder the file dialogs start in.

@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.web.json && node scripts/copy-data.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/docs.ts",
     "docs:pictures": "npm run build && node scripts/docspictures.mjs && npm run build",
     "engine-host": "node scripts/set-engine-host.mjs",
+    "cert": "node scripts/cert.mjs",
     "serve": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/serve.mjs",
     "browsertest": "npm run build && node scripts/browsertest.mjs",
     "app": "npm run build && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/serve.mjs",

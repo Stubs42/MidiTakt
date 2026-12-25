@@ -3,3 +3,5 @@ web/dist/
 web/docs/**/*.html
 web/docs/*.html
 /downloads
+# the certificates of HTTPS (npm run cert): keys of this machine, not in git
+/certs

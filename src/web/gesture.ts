@@ -20,6 +20,8 @@ export interface ZoomHooks {
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
+/** how far the spread of two fingers changes (px) before they zoom: two fingers that pan never move quite together, and below this they only pan */
+export const ZOOM_DEAD = 36;
 
 /** Listen for pinch and Ctrl+wheel on the rack. A finger comes up wherever it is (on a menu over the rack, on an element redrawn meanwhile): its end is heard on the
  * whole page, `doc`; a first finger down again forgets any whose end was not heard at all, so one finger alone never pinches.
@@ -31,6 +33,8 @@ export function installGestures(rack: HTMLElement, zoom: ZoomHooks, doc: EventTa
   let playing = false;
   let d0 = 0;
   let u0 = 0;
+  /** the spread has left the dead zone: the fingers zoom */
+  let zooming = false;
   /** where the point between the two fingers came down, and where it was at the last move */
   let start = { x: 0, y: 0 };
   let last = { x: 0, y: 0 };
@@ -58,6 +62,7 @@ export function installGestures(rack: HTMLElement, zoom: ZoomHooks, doc: EventTa
       u0 = zoom.get();
       start = mid(a, b);
       last = start;
+      zooming = false;
       gesture.pinching = true;
     }
   }, true);
@@ -71,8 +76,14 @@ export function installGestures(rack: HTMLElement, zoom: ZoomHooks, doc: EventTa
       const m = mid(a, b);
       // spread or pinch zooms around the point between the fingers, moving them together pans (both at once, as a map; iPad pan)
       // (only a real change of the spread zooms: a zoom to the same size would still move the view a little around the point)
-      const u = u0 * (dist(a, b) / d0);
-      if (Math.abs(u - zoom.get()) > zoom.get() * 0.002) zoom.set(u, m);
+      const d = dist(a, b);
+      if (!zooming && Math.abs(d - d0) > ZOOM_DEAD) {
+        // the zoom starts from the edge of the dead zone: no jump by its width
+        zooming = true;
+        d0 += Math.sign(d - d0) * ZOOM_DEAD;
+      }
+      const u = u0 * (d / d0);
+      if (zooming && Math.abs(u - zoom.get()) > zoom.get() * 0.002) zoom.set(u, m);
       if (zoom.pan && (m.x !== last.x || m.y !== last.y)) zoom.pan(m.x - start.x, m.y - start.y, start);
       last = m;
       ev.preventDefault();

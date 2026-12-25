@@ -88,3 +88,20 @@ test("one finger never pans by the gesture (the strip pans it itself)", () => {
   rack.dispatchEvent(touch("pointermove", 1, 50, 150, true));
   assert.deepEqual(pans, []);
 });
+
+test("two fingers that pan and change their spread a little do not zoom: the zoom starts only past a dead zone, and then without a jump", () => {
+  const { rack, zooms, pans } = setup();
+  rack.dispatchEvent(touch("pointerdown", 1, 100, 100, true));
+  rack.dispatchEvent(touch("pointerdown", 2, 300, 100, false));
+  // both move about 40 to the left in small steps; the spread wanders by up to 25 on the way (fingers never move quite together)
+  rack.dispatchEvent(touch("pointermove", 1, 75, 100, true));
+  rack.dispatchEvent(touch("pointermove", 2, 280, 100, false));
+  rack.dispatchEvent(touch("pointermove", 1, 50, 100, true));
+  rack.dispatchEvent(touch("pointermove", 2, 270, 100, false));
+  assert.deepEqual(zooms, []);
+  assert.equal(pans.length, 4);
+  // spread on: past the dead zone the zoom follows, from the size it had
+  rack.dispatchEvent(touch("pointermove", 2, 300, 100, false));
+  assert.equal(zooms.length, 1);
+  assert.ok(zooms[0] > 10 && zooms[0] < 10 * 1.1, String(zooms[0]));
+});
