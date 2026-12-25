@@ -14,6 +14,7 @@ MidiTakt works with a finger as it does with a mouse: on a tablet, or on a lapto
 | Two fingers | Ctrl + wheel, wheel | spread or pinch to zoom; move them together to scroll |
 
 - **Long press**: hold the finger still for half a second. When the menu opens, lifting the finger presses nothing. Moving the finger before that makes it a drag.
+- **Buttons you hold** (a gate button such as Repeat, a push button of a Knobs module) do not open their menu while you hold them: long-press their **name** instead. With a mouse, a right click on the button opens it as usual.
 - **Tap, then touch again**: touch the spot you just tapped right away again, within about a third of a second and about a finger's width away. That finger holds Shift until it comes up. A tap after a drag or after a long hold does not count.
 - **Two fingers** scroll anywhere, also over knobs, fields and buttons, so you need no empty spot: up and down scrolls the Tracks, sideways the Track where the fingers came down. Zoom and scroll at once, as on a map. On keys you play, a second finger plays instead.
 - **Keys you play** (a Keys, a Scale, a Harmony, the keys of the scenes): quick taps stay taps and play, however fast they follow each other. On a Keys or a Scale, latch a key with **latch**.

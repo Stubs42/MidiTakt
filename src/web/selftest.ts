@@ -51,6 +51,7 @@ import { MIX_BLINK_MS } from "../modules/mix/view.ts";
 import { EMPTY, edgesOf, editorEdges, setEdgeCell, setEdgeLength } from "../modules/sequencer/edges.ts";
 import { settingsOf } from "../modules/sequencer/slotsettings.ts";
 import type { TuringCommand } from "./turingbridge.ts";
+import { longPressed } from "./longpress.ts";
 
 const press = (key: string, mods: Partial<KeyboardEventInit> = {}) =>
   document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }));
@@ -4095,6 +4096,25 @@ export async function run(api: RackApi): Promise<void> {
       btn().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerId: 41 }));
       check("a push button is on while held: lit, the top of the range", btn().classList.contains("lit") && kval() === 127, String(kval()));
       document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 41 }));
+      // held buttons: a long press of a finger on the button opens no menu (it is held as long as the finger likes), on its name it does; the name is not held
+      const heldMenuK = (btnEl: HTMLElement, box: string, name: string): string => {
+        const lp = (el: Element): void => {
+          const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+          longPressed.add(ev);
+          el.dispatchEvent(ev);
+        };
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        lp(btnEl.querySelector(box)!);
+        const onBox = document.querySelector(".popup") !== null;
+        lp(btnEl.querySelector(name)!);
+        const onName = document.querySelector(".popup") !== null;
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        btnEl.querySelector(name)!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerId: 43 }));
+        const held = btnEl.classList.contains("pressed");
+        document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 43 }));
+        return `menu on the box ${onBox}, on the name ${onName}, held from the name ${held}`;
+      };
+      check("a push button: a long press opens its menu on its name only, and the name is not held", heldMenuK(btn(), ".kb-box", ".kb-name") === "menu on the box false, on the name true, held from the name false", heldMenuK(btn(), ".kb-box", ".kb-name"));
       // a key of the computer keyboard plays the button (key down: button down, key up: button up); the box shows the key
       const press = (type: "keydown" | "keyup"): void => { document.body.dispatchEvent(new KeyboardEvent(type, { key: "q", code: "KeyQ", bubbles: true, cancelable: true })); };
       first().view.setChain(setKnob(setKnobKey(first().view.chain(), first().view.chain().modules[0].id, "k1", "q"), first().view.chain().modules[0].id, "k1", 0));
@@ -5959,6 +5979,25 @@ export async function run(api: RackApi): Promise<void> {
       gbtn().dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0 }));
       api.tick(T + 4100);
       check("letting go ends the gate", !gbtn().classList.contains("lit"));
+      // held buttons: a long press of a finger on the button opens no menu (it is held as long as the finger likes), on its name it does; the name is not held
+      const heldMenuG = (btnEl: HTMLElement, box: string, name: string): string => {
+        const lp = (el: Element): void => {
+          const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+          longPressed.add(ev);
+          el.dispatchEvent(ev);
+        };
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        lp(btnEl.querySelector(box)!);
+        const onBox = document.querySelector(".popup") !== null;
+        lp(btnEl.querySelector(name)!);
+        const onName = document.querySelector(".popup") !== null;
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        btnEl.querySelector(name)!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerId: 43 }));
+        const held = btnEl.classList.contains("pressed");
+        document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 43 }));
+        return `menu on the box ${onBox}, on the name ${onName}, held from the name ${held}`;
+      };
+      check("a gate button: a long press opens its menu on its name only, and the name is not held", heldMenuG(gbtn(), ".b-box", ".b-name") === "menu on the box false, on the name true, held from the name false", heldMenuG(gbtn(), ".b-box", ".b-name"));
       // a push in a scene: a Crossfader whose leading scene has the gate pushed holds it; the hand is a source of its own
       {
         const scenesBefore = api.scenes();

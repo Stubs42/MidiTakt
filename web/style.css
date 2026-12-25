@@ -923,6 +923,7 @@ body.selecting button.mcollapse { pointer-events: none; opacity: .25; }
 .w-cell.knobbtn.lit .kb-box { background: var(--b-lit); border-color: var(--b-lit-stroke) !important; }
 .w-cell.knobbtn.pressed .kb-box { filter: brightness(1.5); }
 .kb-name { position: absolute; left: 0; right: 0; text-align: center; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.knobbtn.held .kb-name { pointer-events: auto; }
 .kb-key { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; line-height: 1; opacity: 0.75; pointer-events: none; white-space: nowrap; overflow: hidden; }
 /* a button in the widget view of the Scenes module: the place of a knob, the button at its top moved to the height of the middle of the circle */
 .sc-btn { position: relative; display: flex; flex-direction: column; align-items: center; }

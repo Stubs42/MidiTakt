@@ -1,8 +1,8 @@
 // The button: a wide cell the user can press (look and numbers in theme.ts). It is lit while its state is on
 // and wears the colour of what is assigned to it. A press does what the module says (a Fader toggles); the
-// right mouse button, or a long press on a touch screen, opens its menu, where an input is assigned.
+// right mouse button, or a long press on a touch screen, opens its menu, where an input is assigned (a held button: a long press on its name, base.ts menuOfHeld).
 
-import { cell, u } from "./base.ts";
+import { cell, menuOfHeld, onNameOf, u } from "./base.ts";
 import type { Cell } from "./base.ts";
 import { theme } from "./theme.ts";
 import { h } from "../dom.ts";
@@ -129,8 +129,9 @@ export function buttonWidget(view: ButtonView, on: ButtonHandlers): ButtonCell {
       c.el.classList.remove("pressed");
       up();
     };
+    const shownName = view.label === "" ? null : name;
     c.el.addEventListener("pointerdown", (ev) => {
-      if (ev.button !== 0 || held) return;
+      if (ev.button !== 0 || held || onNameOf(shownName, ev)) return;
       held = true;
       for (const t of ends) document.addEventListener(t, release);
       c.el.classList.add("pressed");
@@ -153,9 +154,12 @@ export function buttonWidget(view: ButtonView, on: ButtonHandlers): ButtonCell {
       on.press();
     });
   }
-  c.el.addEventListener("contextmenu", (ev) => {
-    ev.preventDefault();
-    on.open();
-  });
+  if (on.down && on.up) menuOfHeld(c.el, view.label === "" ? null : name, on.open);
+  else {
+    c.el.addEventListener("contextmenu", (ev) => {
+      ev.preventDefault();
+      on.open();
+    });
+  }
   return Object.assign(c, { setLit: (lit: boolean) => c.el.classList.toggle("lit", lit) });
 }

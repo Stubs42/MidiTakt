@@ -82,11 +82,18 @@ export class LongPress {
   }
 }
 
+/** The menu events a long press sent (a widget held by a finger, a gate button, tells them from a right click: src/web/widgets/base.ts menuOfHeld). */
+export const longPressed = new WeakSet<Event>();
+
 /** Listen on the whole page. */
 export function installLongPress(doc: Document): void {
   let target: EventTarget | null = null;
   const lp = new LongPress(
-    (x, y) => target?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })),
+    (x, y) => {
+      const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 });
+      longPressed.add(ev);
+      target?.dispatchEvent(ev);
+    },
     { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as number) },
   );
   const opts = { capture: true, passive: true };

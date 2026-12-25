@@ -1,6 +1,7 @@
 // What every widget shares: the unit, and the cell with its cursor frame and drawing area
 // (see theme.ts for the box model).
 
+import { longPressed } from "../longpress.ts";
 import { h } from "../dom.ts";
 import { trackKeys } from "../keys.ts";
 import { theme } from "./theme.ts";
@@ -74,3 +75,22 @@ export function cell(cols: number, rows: number, cls: string, data: Record<strin
 export function repaintOnResize(el: Element, paint: () => void): void {
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => paint()).observe(el);
 }
+
+/**
+ * The menu of a button that is held (a gate, a push button): a finger may hold it as long as it likes, so a long press on it opens no menu; a long press on its name does
+ * (the name is no part of what is held). The right mouse button opens it anywhere. A button without a name keeps the long press on itself.
+ */
+export function menuOfHeld(el: HTMLElement, name: HTMLElement | null, open: () => void): void {
+  el.addEventListener("contextmenu", (ev) => {
+    ev.preventDefault();
+    const finger = longPressed.has(ev) || ["touch", "pen"].includes((ev as PointerEvent).pointerType ?? "");
+    if (finger && name && !name.contains(ev.target as Node)) {
+      ev.stopPropagation();
+      return;
+    }
+    open();
+  });
+}
+
+/** The press is on the name of a held button: it is not held (a long press there opens the menu). */
+export const onNameOf = (name: HTMLElement | null, ev: Event): boolean => !!name && name.contains(ev.target as Node);

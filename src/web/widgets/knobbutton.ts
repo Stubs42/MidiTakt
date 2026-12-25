@@ -2,7 +2,7 @@
 // where the circle of the knob would be; full: a square in place of the circle. It is lit while the knob is on and wears the colour of what is connected to it. A push or a click button says when it
 // goes down and up, a toggle acts when it goes down; the right mouse button (or a long press) opens the menu of the knob.
 
-import { areaSize, cell, u } from "./base.ts";
+import { areaSize, cell, menuOfHeld, onNameOf, u } from "./base.ts";
 import type { Cell } from "./base.ts";
 import { theme } from "./theme.ts";
 import { h } from "../dom.ts";
@@ -91,6 +91,7 @@ export function knobButtonWidget(view: KnobButtonView, on: KnobButtonHandlers): 
     box.append(key);
   }
 
+  const shownName = view.label === "" ? null : name;
   if (on.down && on.up) {
     const { down, up } = on;
     let held = false;
@@ -104,7 +105,7 @@ export function knobButtonWidget(view: KnobButtonView, on: KnobButtonHandlers): 
       up();
     };
     c.el.addEventListener("pointerdown", (ev) => {
-      if (ev.button !== 0 || held) return;
+      if (ev.button !== 0 || held || onNameOf(shownName, ev)) return;
       ev.stopPropagation();
       held = true;
       for (const x of ends) document.addEventListener(x, release);
@@ -121,9 +122,16 @@ export function knobButtonWidget(view: KnobButtonView, on: KnobButtonHandlers): 
     });
     for (const x of ["pointerup", "pointercancel", "pointerleave"]) c.el.addEventListener(x, () => c.el.classList.remove("pressed"));
   }
-  c.el.addEventListener("contextmenu", (ev) => {
-    ev.preventDefault();
-    on.open();
-  });
+  if (on.down && on.up) {
+    // (its name takes the finger: a long press there opens the menu)
+    c.el.classList.add("held");
+    menuOfHeld(c.el, shownName, on.open);
+  }
+  else {
+    c.el.addEventListener("contextmenu", (ev) => {
+      ev.preventDefault();
+      on.open();
+    });
+  }
   return { ...c, setLit: (lit: boolean) => c.el.classList.toggle("lit", lit) };
 }
