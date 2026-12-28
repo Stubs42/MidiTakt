@@ -19,7 +19,7 @@ Right-click a lane's name (the number at its left) or any part of the lane that 
 
 ### Step locks (Sequence, Sequencer)
 
-**enable step locks** turns the lane into a line of parameter locks. The lane gets a **master**, a cell at the right of its `edit` button: every step that is not locked plays the master, a locked step plays its own value. The master is a knob: drag it, or cable it. Switching locks on starts the master at the average of the lane's steps, so nothing jumps. **auto lock** locks a step when you draw it; **clear all locks** unlocks every step.
+**enable step locks** turns the lane into a line of parameter locks. The lane gets a **master**, a cell at the right of its `edit` button: every step that is not locked plays the master, a locked step plays its own value. The master is a knob: drag it, or cable it. On a `drum hits` lane the master is edited like a step: its hit button gives a hit and switches it between fixed and random, a double click on it takes the hit away, and a drag above it sets the velocity. Switching locks on starts the master at the average of the lane's steps, so nothing jumps. **auto lock** locks a step when you draw it; **clear all locks** unlocks every step.
 
 ## How the lane looks
 

@@ -2162,6 +2162,16 @@ export async function run(api: RackApi): Promise<void> {
       const px = (step: number): number[] => Array.from(cv().getContext("2d")!.getImageData(Math.floor(cv().width * (step + 0.5) / 4), cv().height - 2, 1, 1).data);
       const isRed = (p: number[]): boolean => p[0] > 200 && p[1] < 120 && p[2] < 120;
       check("drum hits: a step changed to no hit has a red button, an unchanged one without a hit not", isRed(px(0)) && !isRed(px(1)), `${px(0)} / ${px(1)}`);
+      // the tooltip says what a press there gives (as on any lane): on the hit button what a click makes of the step, above it the step's kind with the velocity of that height
+      const tipOver = (step: number, y: number): string => {
+        const r = cv().getBoundingClientRect();
+        cv().dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + r.width * (step + 0.5) / 4, clientY: r.top + r.height * y, pointerType: "mouse", pointerId: 72, bubbles: true }));
+        return (document.querySelector(".tu-tip")?.textContent ?? "").split("\n")[0];
+      };
+      const onButton = tipOver(1, 0.98);
+      const low = tipOver(1, 0.7);
+      check("drum hits: the tooltip on a step without a hit says what a press gives, a fixed hit at 100 (101 after rounding) on the button, a quiet fixed hit low above it",
+        onButton === `${hitOf(hitValue("fixed", 100)).vel} fixed` && /^\d+ fixed$/.test(low) && Number(low.split(" ")[0]) < 60, `${onButton} / ${low}`);
       // the selection edit on drum hits: set all (or a held A) gives the selected steps, or the whole lane, the hit and the velocity of the pressed step; a rubber band (or a
       // held 1–8) bends the velocities of the hits near it, steps without a hit stay without
       {
@@ -5396,6 +5406,36 @@ export async function run(api: RackApi): Promise<void> {
           const alphaAt = (y: number): number => mg?.getImageData(Math.round(mcv.width / 2), Math.round(mcv.height * y), 1, 1).data[3] ?? 0;
           check("the master is drawn as its lane draws steps (a stepped line: nothing below the line)", alphaAt(0.45) > 0 && alphaAt(0.9) === 0, `${alphaAt(0.45)} ${alphaAt(0.9)}`);
           document.dispatchEvent(new PointerEvent("pointerup", { ...down, clientY: cr.top + cr.height * 0.45, buttons: 0 }));
+        }
+        // the master of a drum hits lane is edited as the lane's steps: a click on its hit button makes no hit a fixed hit at 100, another makes it random; a press above it keeps the kind
+        // and sets the velocity of that height; its tooltip says what a press there gives, the master below in brackets
+        {
+          let c3 = setTuringTable(setTuringTable(first().view.chain(), seqOf().id, "fmt", 0, DRUM_HITS_FORMAT), seqOf().id, "style", 0, 0);
+          c3 = setKnob(c3, seqOf().id, "master 1", 0);
+          first().view.setChain(c3);
+          const cellOf = (): HTMLElement => first().el.querySelector<HTMLElement>('.mod[data-type="sequence"] .tu-lane[data-lane="0"] .tu-master')!;
+          const masterNow = (): number => seqOf().knobs.find((k) => k.id === "master 1")!.value;
+          const click = async (y: number): Promise<void> => {
+            const cr = cellOf().getBoundingClientRect();
+            const at = { bubbles: true, pointerId: 4, pointerType: "mouse", button: 0, buttons: 1, clientX: cr.left + cr.width / 2, clientY: cr.top + cr.height * y };
+            cellOf().dispatchEvent(new PointerEvent("pointerdown", at));
+            document.dispatchEvent(new PointerEvent("pointerup", { ...at, buttons: 0 }));
+            // (not the second press of a double click)
+            await new Promise((r) => setTimeout(r, 450));
+          };
+          await click(0.98);
+          const a = hitOf(masterNow());
+          await click(0.98);
+          const b = hitOf(masterNow());
+          await click(0.1);
+          const c = hitOf(masterNow());
+          check("the master of a drum hits lane: its button gives a fixed hit at 100, then a random one, a press high above it a loud hit of the same kind",
+            a.kind === "fixed" && Math.abs(a.vel - 100) <= 1 && b.kind === "random" && b.vel === a.vel && c.kind === "random" && c.vel > 100, `${JSON.stringify(a)} ${JSON.stringify(b)} ${JSON.stringify(c)}`);
+          const cr = cellOf().getBoundingClientRect();
+          cellOf().dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: cr.left + cr.width / 2, clientY: cr.top + cr.height * 0.98 }));
+          const tipText = document.querySelector<HTMLElement>(".tu-tip")?.textContent ?? "";
+          cellOf().dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
+          check("the master of a drum hits lane: hovering its button says what a click gives, the master below in brackets", tipText === `${c.vel} fixed\n(${c.vel} random)`, JSON.stringify(tipText));
         }
         // a value a cable makes past the range a widget shows is drawn at that end, in red (a knob, a number field, a fader); inside it, as before
         {

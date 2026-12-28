@@ -1200,7 +1200,9 @@ export function turingDisplay(mi: number, m: Module, id: string, _state: unknown
     // the value the pointer points at (what a click or a drag sets: edit on or off), the value of the step under it in brackets below; with show values the step's value is on its
     // bar, so only what a click sets, unless the column was too slim to show it. A condition lane: its condition
     if (!condLane(i)) {
-      const pointed = pointedValue(i, ev.clientY, r).label;
+      // (drum hits: what a press there gives, on the hit button the click, above it the step's kind at that velocity; not the height as a raw drum value)
+      const place = tables.fmt[i] === DRUM_HITS_FORMAT ? hitPlace(cv, ev.clientY) : null;
+      const pointed = place ? hitText(place.button ? clickHit(v) : drawHit(v, place.vel)) : pointedValue(i, ev.clientY, r).label;
       tip.textContent = tables.showvalues[i] > 0 && labelled.get(cv)?.[at] ? pointed : `${pointed}\n(${valueText(i, v)})`;
     } else tip.textContent = valueText(i, v);
     if (tables.selectionEdit[i] > 0 && selectionFor(i)?.steps.has(at)) {
@@ -1227,8 +1229,7 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
    * stays); a double click is no hit. Above it: a drag draws the velocity of the steps it passes (a step keeps its kind, no hit becomes fixed; the bottom is no hit).
    */
   /** Where a press on a `drum hits` canvas is: on the hit buttons (`button`), else the velocity its height gives (0..127) — the steps and the lead and tail cells alike. */
-  const hitPlace = (cv: HTMLCanvasElement, y: number): { button: boolean; vel: number } => {
-    const r = cv.getBoundingClientRect();
+  const hitPlace = (cv: HTMLCanvasElement, y: number, r: DOMRect = cv.getBoundingClientRect()): { button: boolean; vel: number } => {
     const k = r.height / Math.max(1, cv.height);
     const hb = hitButtonOf(cv.height);
     const zone = Math.max(1, r.height - (hb.btn + hb.gap) * k);
@@ -1479,7 +1480,14 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
     };
     masterPaints[i] = () => { shown = masterOf(i); paint(); };
     // its value beside the pointer, as a step's (the lane's format), while hovered and while dragged
-    const masterTip = (ev: PointerEvent): void => tipAt(sourceName ? `${valueText(i, shown)}\n${sourceName}` : valueText(i, shown), ev);
+    // (drum hits, as on the lane's steps: what a press there gives, the master below in brackets)
+    const hits = tables.fmt[i] === DRUM_HITS_FORMAT;
+    const masterText = (ev: PointerEvent): string => {
+      if (!hits) return valueText(i, shown);
+      const place = hitPlace(cv, ev.clientY);
+      return `${hitText(place.button ? clickHit(shown) : drawHit(shown, place.vel))}\n(${valueText(i, shown)})`;
+    };
+    const masterTip = (ev: PointerEvent): void => tipAt(sourceName ? `${masterText(ev)}\n${sourceName}` : masterText(ev), ev);
     el.addEventListener("pointerenter", masterTip);
     el.addEventListener("pointermove", (ev) => { if (!tipDragging) masterTip(ev); });
     el.addEventListener("pointerleave", () => { if (!tipDragging) hideTip(); });
@@ -1491,8 +1499,18 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
       if (ev.button !== 0) return;
       ev.preventDefault();
       ev.stopPropagation();
-      // a double click: the middle of the lane's range
-      if (ev.timeStamp - lastTap < 400) {
+      // drum hits (as on the lane's steps): a click on the hit button makes no hit a fixed hit at 100 and switches a hit between fixed and random; a double click there is no hit
+      if (hits && !(connected() && isHeld(theme.knob.scaleKey)) && hitPlace(cv, ev.clientY).button) {
+        const double = ev.timeStamp - lastTap < 400;
+        lastTap = double ? Number.NEGATIVE_INFINITY : ev.timeStamp;
+        shown = double ? 0 : clickHit(shown);
+        paint();
+        host.apply(setKnob(host.chain(), m.id, id, shown), "");
+        masterTip(ev);
+        return;
+      }
+      // a double click: the middle of the lane's range (drum hits: none, a press above the button sets the velocity as on the steps)
+      if (!hits && ev.timeStamp - lastTap < 400) {
         lastTap = Number.NEGATIVE_INFINITY;
         host.apply(resetKnob(host.chain(), m.id, id, undefined, undefined, [laneMiddle(m, i)], shown, host.knobSample?.(mi, id)), "");
         return;
@@ -1501,6 +1519,9 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
       tipDragging = true;
       const scaling = connected() && isHeld(theme.knob.scaleKey);
       const rect = cv.getBoundingClientRect();
+      // (drum hits: the master keeps its kind, no hit becomes a fixed hit; the bottom is no hit)
+      const base = shown;
+      const valueAt = (y: number): number => (hits ? drawHit(base, hitPlace(cv, y, rect).vel) : valueAtY(y, rect));
       const y0 = ev.clientY;
       const s0 = scale;
       let moved = false;
@@ -1514,7 +1535,7 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
           host.setSilently(setScale(host.chain(), m.id, id, scale));
           return;
         }
-        shown = valueAtY(e.clientY, rect);
+        shown = valueAt(e.clientY);
         draggedMaster[i] = shown;
         paint();
         masterTip(e);
@@ -1532,7 +1553,7 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
         // (a click sets the value under the pointer, as a click on a lane's step)
         if (!moved) {
           if (scaling || e.type === "pointercancel") return;
-          shown = valueAtY(e.clientY, rect);
+          shown = valueAt(e.clientY);
           paint();
           host.apply(setKnob(host.chain(), m.id, id, shown), "");
           return;
