@@ -189,3 +189,14 @@ test("newTrackId never returns a taken id", () => {
     Math.random = random;
   }
 });
+
+test("the run of a Clock: a file opens with it off, the project that plays on the server keeps it on", async () => {
+  const { setChoice } = await import("../src/ui/chain.ts");
+  const p = newProject();
+  const c = setChoice(addModule(p.strips[0].chain, "clock", 0), "clock", "play", 1);
+  p.strips[0] = { ...p.strips[0], chain: c };
+  const text = serializeProject(p);
+  const run = (q: ReturnType<typeof parseProject>): number | undefined => (typeof q === "string" ? undefined : q.strips[0].chain.modules[0].choices?.find((x) => x.id === "play")?.value);
+  assert.equal(run(parseProject(text)), 0);
+  assert.equal(run(parseProject(text, { playing: true })), 1);
+});

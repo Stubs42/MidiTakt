@@ -153,7 +153,7 @@ export function checkModule(m: unknown): Module | null {
   return m as unknown as Module;
 }
 
-function checkChain(c: unknown, name: string, tickBus?: (bus: string) => string | null): Chain | string {
+function checkChain(c: unknown, name: string, tickBus?: (bus: string) => string | null, playing = false): Chain | string {
   if (!isObject(c) || !Array.isArray(c.modules)) return `the strip ${name} has no modules list`;
   const modules: Module[] = [];
   for (const m of c.modules) {
@@ -162,7 +162,7 @@ function checkChain(c: unknown, name: string, tickBus?: (bus: string) => string 
     modules.push(ok);
   }
   if (new Set(modules.map((m) => m.id)).size !== modules.length) return `the strip ${name} has two modules with the same id`;
-  return upgradeChain({ track: name, modules: dropSaves(modules), published: [], publishedTypes: {} }, tickBus);
+  return upgradeChain({ track: name, modules: dropSaves(modules), published: [], publishedTypes: {} }, tickBus, playing);
 }
 
 /**
@@ -244,9 +244,9 @@ export function checkCcs(v: unknown): Record<string, number> {
   return out;
 }
 
-export function checkStrip(s: unknown, tickBus?: (bus: string) => string | null): StripData | string {
+export function checkStrip(s: unknown, tickBus?: (bus: string) => string | null, playing = false): StripData | string {
   if (!isObject(s) || typeof s.name !== "string" || s.name.trim() === "") return "a strip has no name";
-  const chain = checkChain(s.chain, s.name, tickBus);
+  const chain = checkChain(s.chain, s.name, tickBus, playing);
   if (typeof chain === "string") return chain;
   const color = typeof s.color === "number" && s.color >= 0 && s.color < 360 ? s.color : undefined;
   // what the modules keep: each module's `saved` (checked against the module as the chain has it now), and the fields old files kept on the Track
@@ -259,8 +259,8 @@ export function serializeProject(p: Project): string {
   return JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, name: p.name, settings: p.settings, ...(p.scenes && p.scenes.scenes.length > 0 ? { scenes: p.scenes } : {}), strips: p.strips.map((s) => ({ id: s.id, name: s.name, color: s.color, ...(s.collapsed ? { collapsed: true } : {}), chain: { modules: withSaves(s.chain.modules, s.saves) } })) }, null, 1);
 }
 
-/** Read a project file: the project, or the reason it cannot be read. */
-export function parseProject(text: string): Project | string {
+/** Read a project file: the project, or the reason it cannot be read. `playing`: the text is the project that plays now (the server's, given to a screen): the run of a Clock stays as it is. */
+export function parseProject(text: string, opts: { playing?: boolean } = {}): Project | string {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -273,7 +273,7 @@ export function parseProject(text: string): Project | string {
   const strips: StripData[] = [];
   const tickBus = tickBusOf(data.strips);
   for (const s of data.strips) {
-    const ok = checkStrip(s, tickBus);
+    const ok = checkStrip(s, tickBus, opts.playing);
     if (typeof ok === "string") return ok;
     strips.push(ok);
   }

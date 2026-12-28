@@ -353,9 +353,10 @@ function renameGroupZero(c: Chain): Chain {
 
 /**
  * A chain read from a file: every module gets what its definition has now, with the user's values and connections. `tickBus`: for a project, the bus that publishes the ticks of
- * the Clock whose tempo a bus published (a saved `bpm` cable on a bus moves to it).
+ * the Clock whose tempo a bus published (a saved `bpm` cable on a bus moves to it). `playing`: the chain is the one that plays now (a screen given the server's project,
+ * ): a choice that starts with its first option keeps its value (the run of a Clock that runs).
  */
-export function upgradeChain(saved: Chain, tickBus?: (bus: string) => string | null): Chain {
+export function upgradeChain(saved: Chain, tickBus?: (bus: string) => string | null, playing = false): Chain {
   const c = renameGroupZero(saved);
   // a Scale saved before it had `gate` and `pitch` outputs: what read the notes of the Track to the right of it went on reading them from before it (or nothing), not from its keys
   // the Swing module is gone (swing and groove are done with the Delay module and the clock): a saved one goes, with the cables to it
@@ -424,7 +425,7 @@ export function upgradeChain(saved: Chain, tickBus?: (bus: string) => string | n
       const e = base.choices?.find((k) => k.id === x.id);
       // (a choice that starts with its first option keeps its cable: the run of a Clock on a sequencer)
       if (!e) return x;
-      if (x.startsFirst) return x.connectable && e.conn && typeof e.conn !== "string" ? { ...x, conn: e.conn, ...(e.listMode !== undefined ? { listMode: e.listMode } : {}) } : x;
+      if (x.startsFirst && !playing) return x.connectable && e.conn && typeof e.conn !== "string" ? { ...x, conn: e.conn, ...(e.listMode !== undefined ? { listMode: e.listMode } : {}) } : x;
       const options = x.id === "device" ? e.options : x.options;
       // (a connectable choice keeps its cable and its mode)
       const cable = x.connectable && e.conn && typeof e.conn !== "string" ? { conn: e.conn, ...(e.listMode !== undefined ? { listMode: e.listMode } : {}) } : {};

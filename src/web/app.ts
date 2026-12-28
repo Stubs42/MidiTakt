@@ -416,7 +416,8 @@ function startProxy(link: EngineLink, waitMs: number, failed: (proxy: EngineProx
     remoteMidi: (m) => remoteMidi?.heard(m),
     // the engine's host keeps the project (V1.3): the page shows the one that plays and gives the engine nothing of its own
     project: (text, opened) => {
-      const parsed = parseProject(text);
+      // (the project as it plays: a Clock that runs is shown running)
+      const parsed = parseProject(text, { playing: true });
       if (typeof parsed === "string") {
         say(`the server's project could not be read: ${parsed}`);
         return;
