@@ -146,11 +146,28 @@ if (typeof window !== "undefined") {
     else if (a.has() && !ctrl && k === "delete") run = () => a.remove(hv.lane);
     else if (a.has() && ctrl && k === "v") run = () => a.paste(hv.lane);
     else if (a.has() && k === "escape") run = a.drop;
+    else if (!ctrl && !ev.altKey && isSelectionEditKey(ev.code)) {
+      // A and 1–8 over a lane are held for the edit: they press no button of the same hotkey; the held keys are still seen (stopPropagation, not the immediate one)
+      ev.preventDefault();
+      ev.stopPropagation();
+      return;
+    }
     if (!run) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
     run();
   }, true);
+}
+
+/** The keys held over a lane that edit the selection as another mode: A set all, 1–8 (also on the number pad) a rubber band that moves as many steps on either side. */
+const SPAN_KEYS = Array.from({ length: 8 }, (_x, k) => k + 1);
+const isSelectionEditKey = (code: string): boolean => code === "KeyA" || SPAN_KEYS.some((n) => code === `Digit${n}` || code === `Numpad${n}`);
+interface HeldEdit { edit: 1 | 2; span?: number }
+function heldSelectionEdit(): HeldEdit | null {
+  const span = SPAN_KEYS.find((n) => isHeld(`Digit${n}`) || isHeld(`Numpad${n}`));
+  // (key n moves n steps on either side: the span reaches one step further, where the band has no pull left; 1 moves only the neighbours)
+  if (span !== undefined) return { edit: 2, span: span + 1 };
+  return isHeld("KeyA") ? { edit: 1 } : null;
 }
 
 /** The memory slot that is selected for recall, load and store, by Track and module (the page is drawn again often). */
@@ -1220,14 +1237,24 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
   const hitsPress = (i: number, cv: HTMLCanvasElement, ev: PointerEvent, at: number): void => {
     const r = cv.getBoundingClientRect();
     const stepAt = (s: number): number => last?.lanes[i]?.steps[s] ?? 0;
+    // the selection edit: the lane's mode or a held key, on the selection or the whole lane
     if (hitPlace(cv, ev.clientY).button) {
       const key = JSON.stringify([track, m.id, laneIds[i], at, "hit"]);
-      writeStep(i, at, doubleTap(key) ? 0 : clickHit(stepAt(at)));
+      const value = doubleTap(key) ? 0 : clickHit(stepAt(at));
+      const selected = selectionWriter(i, at, true, "button");
+      if (selected) selected(value);
+      else writeStep(i, at, value);
       showTip(i, ev, at);
       return;
     }
-    const column = tables.columnlock[i] > 0 ? at : undefined;
+    const selected = selectionWriter(i, at, true, "velocity");
+    // (with the selection edit the drag stays on the pressed step: its velocity goes to the others)
+    const column = selected || tables.columnlock[i] > 0 ? at : undefined;
     const draw = (e: PointerEvent): void => {
+      if (selected) {
+        if (selected(hitPlace(cv, e.clientY).vel)) showTip(i, e, at);
+        return;
+      }
       const s = column ?? columnAt(i, e.clientX, r);
       if (s >= laneLen(i)) return;
       const next = drawHit(stepAt(s), hitPlace(cv, e.clientY).vel);
@@ -1292,21 +1319,30 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
     }
     return true;
   };
-  const selectionWriter = (i: number, at: number): ((value: number) => boolean) | undefined => {
-    const edit = tables.selectionEdit[i];
+  // `hits`: a drum hits lane; "button": the value is the pressed step's new hit, set all gives it to every step (a rubber band cannot bend a kind: the step alone);
+  // "velocity": the value is a velocity (0..127), set all gives it to every step (a step without a hit becomes a fixed hit, as drawn), a rubber band bends the velocities of the hits
+  // `keys`: true reads the keys held now; a step menu passes the keys that were held as it opened, the value is typed after they are let go
+  const selectionWriter = (i: number, at: number, keys: boolean | HeldEdit | null = false, hits?: "button" | "velocity"): ((value: number) => boolean) | undefined => {
+    // a held A (set all) or 1–8 (rubber band of that span) edits as that mode for this edit, the selection or without one the whole lane
+    const held = keys === true ? heldSelectionEdit() : keys || null;
+    const edit = held?.edit ?? tables.selectionEdit[i];
     const lane = last?.lanes[i];
-    if (!edit || !lane || (edit === 2 && tables.rubberCurve[i] === -100)) return undefined;
-    const selected = sortedSel(i);
+    if (!edit || !lane || (edit === 2 && (hits === "button" || tables.rubberCurve[i] === -100))) return undefined;
+    const chosen = sortedSel(i);
+    const selected = held && chosen.length === 0 ? Array.from({ length: laneLen(i) }, (_x, step) => step) : chosen;
     if (selected.length < 2 || !selected.includes(at)) return undefined;
     const mode = !stepLocksOn(i) ? "all" : autoLockOn(i) ? "auto" : "locked";
     const length = laneLen(i);
     const original = Array.from({ length }, (_x, step) =>
       mode === "auto" && !isLocked(i, step) ? masterOf(i) : lane.steps[step] ?? 0);
     const previous = original.slice();
-    const rubber = { span: tables.rubberSpan[i], curve: tables.rubberCurve[i], boundary: tables.rubberBoundary[i] };
+    const rubber = { span: held?.span ?? tables.rubberSpan[i], curve: tables.rubberCurve[i], boundary: tables.rubberBoundary[i] };
+    const bent = hits === "velocity" ? original.map((v) => hitOf(v).vel) : original;
+    const asHits = (result: StepValue[]): StepValue[] => hits !== "velocity" ? result
+      : result.flatMap(([step, vel]): StepValue[] => (edit === 2 && step !== at && hitOf(original[step]).kind === "none" ? [] : [[step, drawHit(original[step], vel)]]));
     return (value) => {
       if (mode === "locked" && !isLocked(i, at)) return false;
-      const result = edit === 1 ? selected.map((step): StepValue => [step, value]) : rubberBandSteps(original, selected, at, value, rubber);
+      const result = asHits(edit === 1 ? selected.map((step): StepValue => [step, value]) : rubberBandSteps(bent, selected, at, value, rubber));
       const values = result.filter(([step, next]) =>
         (mode !== "locked" || isLocked(i, step)) && (next !== previous[step] || (step === at && mode === "auto" && !isLocked(i, step))));
       if (values.length) {
@@ -1905,6 +1941,8 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
     const laneScope = (): MenuItem[] => [{ label: `Lane: ${laneName()}`, key: "lane", children: laneMenu() }];
     /** The step menu at step `at`: lock and unlock (with a selection its steps), copy, paste, select all, fill. */
     const stepMenu = (at: number): MenuItem[] => {
+      // (the keys held as the menu opens: the value typed in it goes as that mode)
+      const heldAtOpen = heldSelectionEdit();
       const fill = (kind: "up" | "down" | "interpolate"): void => bridge.current?.command(track, m.id, { op: "ramp", lane: i, kind, ...laneSteps(i) });
       // a Turing: a locked step is kept, nothing automatic writes over it. With a selection lock and unlock act on its steps; a selection with locked and unlocked
       // steps offers both. A Sequence: when its step locks are on
@@ -1960,7 +1998,7 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
               if (text.trim() === stepText && step !== undefined) return null;
               const value = parse(text);
               if (value === null) return invalid;
-              const selectedWrite = selectionWriter(i, at);
+              const selectedWrite = selectionWriter(i, at, heldAtOpen);
               if (selectedWrite) selectedWrite(value);
               else writeStep(i, at, value);
               return null;
@@ -1973,7 +2011,8 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
           ? [{ label: "goto back", key: "goto back", run: () => host.nodeCommand(m.id, { op: "goto", pos: null }) }]
           : [{ label: "goto now", key: "goto now", title: "the head goes to this step at its next step", run: () => host.nodeCommand(m.id, { op: "goto", pos: at, at: "now" }) },
             { label: "goto cue", key: "goto cue", title: "the head goes to this step at the cue point (cue at)", run: () => host.nodeCommand(m.id, { op: "goto", pos: at, at: "cue" }) }]) : []),
-        // (the lane's settings, selection edit and defaults, are in the lane menu, one Lane ▸ away:, an item belongs to the narrowest scope it acts on; the length mode says
+        // (the lane's settings and defaults are in the lane menu, one Lane ▸ away:, an item belongs to the narrowest scope it acts on; the selection edit is here too, the one way to
+        // switch it on a touch screen without the lane menu; the length mode says
         // whether insert and delete make the lane longer and shorter or rotate its steps)
         { label: "insert before", key: "insert before", title: dynamic ? "a copy of this step goes in before it; the lane gets one step longer" : "a copy of this step goes in before it; the steps after move on, the last one drops out", enabled: insertableAt(at), run: insertAt(at) },
         { label: "insert after", key: "insert after", title: dynamic ? "a copy of this step goes in after it; the lane gets one step longer (after the last step: appended)" : "a copy of this step goes in after it; the steps after move on, the last one drops out (not after the last step)", enabled: insertableAt(at + 1), run: insertAt(at + 1) },
@@ -1992,6 +2031,7 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
         { label: "paste insert", key: "paste insert", title: dynamic ? "the lane gets longer by the pasted steps" : "the steps after it move on by the pasted steps, the last ones drop out", enabled: pastePlan(i, at, true) !== null, run: () => pasteSteps(i, at, true) },
         ...(step !== undefined && !condLane(i) ? [{ label: "set default", key: "set default", run: () => host.apply(setLaneStepDefaults(host.chain(), m.id, i, [stepLocksOn(i) && !isLocked(i, at) ? masterOf(i) : step]), "") }] : []),
         { label: "    select all steps", key: "select all steps", enabled: true, run: () => actions.all(i) },
+        selectionEditSettings(),
         // fills of this lane: the selected steps, or the whole loop without a selection (not of conditions)
         ...(condLane(i) ? [] : [{ label: "    fill", key: "fill", children: [
           { label: "    ramp up", key: "ramp up", run: () => fill("up") },
@@ -2044,7 +2084,7 @@ ${SELECTION_EDIT_MODES[tables.selectionEdit[i]]}`;
         hitsPress(i, cv, ev, at);
         return;
       }
-      const selectedWrite = selectionWriter(i, at);
+      const selectedWrite = selectionWriter(i, at, true);
       const defaults = laneStepDefaults(m, i);
       const key = JSON.stringify([track, m.id, laneIds[i], at]);
       // Pair pointer presses so a rapid third and fourth press form another reset.

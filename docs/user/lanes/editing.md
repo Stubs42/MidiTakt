@@ -42,11 +42,20 @@ With the mouse over a lane: **Ctrl+A** selects all its steps, **Ctrl+C**, **Ctrl
 
 ### Selection edit
 
-How a drag on a selected step changes the others (lane menu › **mode**):
+How a drag on a selected step changes the others (**selection edit** › **mode**, in the lane menu and in the step menu):
 
 - **single**: only the step you drag.
 - **set all**: every selected step takes the value.
 - **rubber band**: the steps near the dragged one follow it, less the further away they are. **span** is how far it reaches on either side, **curve** how it falls off (−100 only the grabbed step, 0 linear, +100 all within the span the same), **boundary** what happens at the ends of the selection (*cut*, *wrap*, *anchored*).
+
+With a keyboard, a key held while you drag a step (or double-click it, or right-click it to type a value in the step menu) edits as another mode for that edit, on the selected steps or, with none selected, on the whole lane:
+
+- **A**: set all.
+- **1** to **8** (also on the number pad): a rubber band that moves as many steps on either side: **1** only the neighbours. Curve and boundary are the lane's.
+
+While the mouse is over a lane, A and 1 to 8 press no button that has one of them as its key.
+
+On a **drum hits** lane: with set all, a click on a hit button gives every step the hit of the clicked one (a double click clears them all), and a drag on a velocity gives every step that velocity (a step without a hit becomes a fixed hit). A rubber band bends the velocities of the hits near the dragged one; steps without a hit stay empty, and a hit button changes only its own step.
 
 ## The edit group
 

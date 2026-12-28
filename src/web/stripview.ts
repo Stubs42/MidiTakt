@@ -357,11 +357,12 @@ function apply(next: Chain, message = ""): void {
  * written in the header: the role is shown only where it fits beside the title. A module is as wide as a
  * whole number of grid units, so what is left over below a unit is added.
  */
-function fit(): void {
+function fit(only?: HTMLElement[]): void {
   if (!root.isConnected) return;
   const px = parseFloat(getComputedStyle(root).getPropertyValue("--u")) || 8;
   // in batches, all modules at once: every write between two reads would make the browser lay out the whole page again (with many modules that held up the MIDI: it runs on the same thread)
-  const mods = Array.from(root.querySelectorAll<HTMLElement>(".mod:not(.collapsed)"));
+  // (a module drawn again alone is fitted alone)
+  const mods = only ? only.filter((mod) => !mod.classList.contains("collapsed")) : Array.from(root.querySelectorAll<HTMLElement>(".mod:not(.collapsed)"));
   for (const mod of mods) {
     mod.style.minWidth = "";
     mod.style.removeProperty("--fit");
@@ -427,6 +428,124 @@ function commitOnBlur(popup: Popup, commit: () => string | null): string | null 
 
 // A lane redraws with its current settings even if the engine has no new tape to send.
 const laneActivity = new Map<string, unknown>();
+
+/**
+ * What is on the screen: the chain as it was last drawn and the view state the whole Track draws from. A draw compares it with what is now and draws the least that leaves nothing
+ * stale: knob values in place, one module alone, else the Track (when in doubt the larger redraw; a change of a knob should redraw the knob, not the Track).
+ */
+let drawn: { chain: Chain; sel: string; connecting: Connecting | null; popup: Popup | null } | null = null;
+const selKey = (): string => [...st.sel].sort().join("\u0000");
+
+/** What other modules show of a module (the cables to it, its names, colour, outputs) and what decides its place in the Track: while it stays the same, the module can be drawn again alone. */
+function faceOf(m: Module): string {
+  return JSON.stringify([m.id, m.type, m.title, m.hue, m.role, m.label ?? null, !!m.collapsed, !!m.showOuts, !!m.hideIns, m.inputs, m.outputs, m.outTypes ?? null, m.names ?? null,
+    m.outputs.map((o) => outName(m, o)), m.outputsFromKnob ?? null, m.knobs.map((k) => k.conn ?? null), (m.choices ?? []).map((x) => x.conn ?? null)]);
+}
+
+/** The knobs of `b` whose value alone differs from `a` (everything else the same objects); null: more than values changed. */
+function valuesOnly(a: Module, b: Module): string[] | null {
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof Module>) if (key !== "knobs" && a[key] !== b[key]) return null;
+  if (a.knobs.length !== b.knobs.length) return null;
+  const changed: string[] = [];
+  for (let i = 0; i < a.knobs.length; i++) {
+    const x = a.knobs[i];
+    const y = b.knobs[i];
+    if (x === y) continue;
+    for (const key of new Set([...Object.keys(x), ...Object.keys(y)]) as Set<keyof Knob>) if (key !== "value" && x[key] !== y[key]) return null;
+    changed.push(y.id);
+  }
+  return changed;
+}
+
+/** The chain changed since it was drawn, nothing else that the Track draws from: the knob values that changed are drawn in place, or the one module that changed is drawn again alone. */
+function drawSmall(): boolean {
+  const was = drawn;
+  if (!was || !root.isConnected || was.connecting !== st.connecting) return false;
+  if (was.chain === chain && was.sel === selKey()) {
+    // only the menu: opened or another one; a menu closed by what it did is drawn with the Track (what it did may be anywhere), one dismissed is taken away alone (`dismissPopup`)
+    if (was.popup === st.popup || !st.popup) return false;
+    showPopup();
+    drawn = { ...was, popup: st.popup };
+    return true;
+  }
+  // (an open menu shows the chain too: it is drawn with the Track)
+  if (st.popup || was.popup) return false;
+  if (was.chain === chain) {
+    // only the selection: a class on the modules
+    for (const e of root.querySelectorAll<HTMLElement>(".chain > .mod")) e.classList.toggle("selected", st.sel.has(e.dataset.id ?? ""));
+    drawn = { ...was, sel: selKey() };
+    return true;
+  }
+  if (was.sel !== selKey()) return false;
+  const a = was.chain;
+  for (const key of new Set([...Object.keys(a), ...Object.keys(chain)]) as Set<keyof Chain>) if (key !== "modules" && a[key] !== chain[key]) return false;
+  if (a.modules.length !== chain.modules.length) return false;
+  const changed: number[] = [];
+  for (let i = 0; i < a.modules.length; i++) {
+    if (a.modules[i].id !== chain.modules[i].id) return false;
+    if (a.modules[i] !== chain.modules[i]) changed.push(i);
+  }
+  if (changed.length === 0) return false;
+  // (in place only where nothing but the knobs shows the values, or the view of the module looks at them itself: a display that draws from a knob value has a `preview`)
+  const values = changed.map((i) => {
+    const view = MODULE_VIEWS[chain.modules[i].type];
+    return view?.display && !view.preview ? null : valuesOnly(a.modules[i], chain.modules[i]);
+  });
+  if (values.every((v) => v !== null) && drawValues(changed.flatMap((i, n) => values[n]!.map((knobId) => ({ moduleId: chain.modules[i].id, knobId }))))) {
+    drawn = { ...was, chain };
+    return true;
+  }
+  if (changed.length !== 1 || faceOf(a.modules[changed[0]]) !== faceOf(chain.modules[changed[0]]) || !redrawModule(changed[0])) return false;
+  drawn = { ...was, chain };
+  return true;
+}
+
+/** The menu drawn again alone (it places itself at what it belongs to). */
+function showPopup(): void {
+  for (const el of root.querySelectorAll(".popup")) el.remove();
+  const el = popupEl();
+  if (el) root.querySelector(".strip")?.append(el);
+}
+
+/** The menu is dismissed (a press outside it, Escape): taken away alone when nothing else changed, else the Track is drawn. */
+function dismissPopup(): void {
+  st.popup = null;
+  if (!drawn || drawn.chain !== chain || drawn.sel !== selKey() || drawn.connecting !== st.connecting) {
+    rerender();
+    return;
+  }
+  drafts.clear();
+  if (learning) {
+    learning = false;
+    opts.learn?.(null);
+  }
+  for (const el of root.querySelectorAll(".popup")) el.remove();
+  drawn = { ...drawn, popup: null };
+}
+
+/** Draw what changed since the last drawing, nothing when nothing the Track draws from changed (a tap on a knob, a knob let go: the knob shows itself). */
+function settle(): void {
+  if (drawn && drawn.chain === chain && drawn.sel === selKey() && drawn.connecting === st.connecting && drawn.popup === st.popup) return;
+  draw();
+}
+
+/** One module drawn again in its place, with its live widgets and its width; the rest of the Track stays as it is. False: it is not on the screen (the Track is drawn). */
+function redrawModule(mi: number): boolean {
+  const m = chain.modules[mi];
+  const old = Array.from(root.querySelectorAll<HTMLElement>(".chain > .mod")).find((e) => e.dataset.id === m.id);
+  if (!old) return false;
+  for (const map of [liveKnobs, knobTexts, liveDisplays, liveFields, valueWidgets] as Map<string, unknown>[]) map.delete(m.id);
+  for (const key of [...liveChoiceEls.keys()]) if (key.startsWith(`${m.id}.`)) liveChoiceEls.delete(key);
+  const el = moduleEl(mi, m);
+  old.replaceWith(el);
+  fit([el]);
+  const state = laneActivity.get(m.id);
+  if (state !== undefined) {
+    if (keepsLoops(m)) MODULE_VIEWS[m.type]?.activity?.(state, liveDisplays.get(m.id) ?? [], rowHost, m.id);
+    else laneActivity.delete(m.id);
+  }
+  return true;
+}
 const draw = (): void => {
   if (preservingMenuOnBlur) {
     redrawRequestedOnBlur = true;
@@ -440,7 +559,12 @@ const draw = (): void => {
     learning = false;
     opts.learn?.(null);
   }
+  if (drawSmall()) {
+    opts.changed(quietDraw);
+    return;
+  }
   root.replaceChildren(renderStrip());
+  drawn = { chain, sel: selKey(), connecting: st.connecting, popup: st.popup };
   // the Track keeps where it was scrolled to, at once (not only a moment later: what measures the page right after a redraw sees it in place)
   const row = root.querySelector<HTMLElement>(".chain");
   if (row) row.scrollLeft = st.scroll;
@@ -1462,7 +1586,7 @@ const closePopup = (ev: PointerEvent): void => {
       for (const el of root.querySelectorAll(".popup")) el.remove();
       return;
     }
-    rerender();
+    dismissPopup();
   }
 };
 document.addEventListener("pointerdown", closePopup, true);
@@ -1606,7 +1730,7 @@ function knobEl(mi: number, m: Module, k0: Knob, selected: boolean, compact = fa
       // a tap only puts the cursor on the knob; connecting is in the menu
       release: () => {
         vc.select();
-        rerender();
+        settle();
       },
       resetScale: vc.resetScale,
       // a double click on the number: type the value
@@ -2292,7 +2416,7 @@ function valueEl(mi: number, m: Module, k: Knob, labelled = false, labelLeft = f
       change: vc.change,
       changeScale: vc.changeScale,
       resetScale: vc.resetScale,
-      release: () => rerender(),
+      release: () => settle(),
       reset: () => apply(resetControl(m.id, k), `${k.label} ${display ? display.format(k.def) : k.def}`),
       commit: (text) => {
         if (display) {
@@ -2350,6 +2474,15 @@ const valueWidgets = new Map<string, { knobId: string; setValue(v: number): void
 function showKnobs(c: Chain, knobs: { moduleId: string; knobId: string }[]): boolean {
   for (const { moduleId, knobId } of knobs) if (c.modules.find((m) => m.id === moduleId)?.outputsFromKnob?.knob === knobId) return false;
   chain = c;
+  drawValues(knobs);
+  opts.moved?.();
+  return true;
+}
+
+/** The values of these knobs of `chain` drawn in place, and what depends on them looked at. False: a knob that changes more than its value (the outputs of a Seeds module follow it). */
+function drawValues(knobs: { moduleId: string; knobId: string }[]): boolean {
+  for (const { moduleId, knobId } of knobs) if (chain.modules.find((m) => m.id === moduleId)?.outputsFromKnob?.knob === knobId) return false;
+  const c = chain;
   const modules = new Set<string>();
   for (const { moduleId, knobId } of knobs) {
     const v = c.modules.find((m) => m.id === moduleId)?.knobs.find((k) => k.id === knobId)?.value;
@@ -2358,7 +2491,6 @@ function showKnobs(c: Chain, knobs: { moduleId: string; knobId: string }[]): boo
     modules.add(moduleId);
   }
   for (const id of modules) previewModule(id);
-  opts.moved?.();
   return true;
 }
 
@@ -2897,8 +3029,7 @@ function popupEl(): HTMLElement | null {
           input.select();
         }
       } else if (ev.key === "Escape") {
-        st.popup = null;
-        rerender();
+        dismissPopup();
       }
       ev.stopPropagation();
     });
@@ -3026,8 +3157,7 @@ function popupEl(): HTMLElement | null {
       } else if (ev.key === "Escape") {
         // (Escape: what was typed is dropped)
         drafts.clear();
-        st.popup = null;
-        rerender();
+        dismissPopup();
       }
     });
     // (a field that does not apply now shows what it stands at, dimmed, as a choice does)
@@ -3518,7 +3648,8 @@ function chainEl(): HTMLElement {
         st.sel.clear();
         st.anchor = null;
       }
-      rerender();
+      // (the cursor is not drawn: a click that changed nothing else draws nothing)
+      settle();
     };
     row.addEventListener("pointermove", move);
     row.addEventListener("pointerup", up);
@@ -3557,6 +3688,7 @@ function renderStrip(): HTMLElement {
 
 // the first drawing does not tell the page: it is still putting the strip together
 root.replaceChildren(renderStrip());
+drawn = { chain, sel: selKey(), connecting: st.connecting, popup: st.popup };
 
 return {
   el: root,
@@ -3594,7 +3726,7 @@ return {
     rerender();
   },
   hasSelection: () => st.sel.size > 0,
-  refit: fit,
+  refit: () => fit(),
   setPublished: (published, publishedTypes, later, hues = new Map(), lateNames = []) => {
     const laterPublished = later && Object.keys(later).length ? later : undefined;
     const publishedLate = lateNames.length ? lateNames : undefined;

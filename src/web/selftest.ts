@@ -32,6 +32,7 @@ import { memoryFolder } from "./memfolder.ts";
 import type { Tree } from "./memfolder.ts";
 import { serializePreset } from "../ui/preset.ts";
 import { MODULE_KINDS } from "../modules/registry.ts";
+import type { Chain } from "../modules/types.ts";
 import { theme } from "./widgets/theme.ts";
 import { createProbes } from "./probe.ts";
 import { forgetTap } from "./widgets/base.ts";
@@ -44,7 +45,7 @@ import type { NodeCommand } from "../platform/live.ts";
 import { turingBridge, type TuringBridge } from "./turingbridge.ts";
 import { storeSlot as storeProgressSlot } from "../modules/progress/ops.ts";
 import { CONDITION_FORMAT, addGroup, addLane, fromDisplay, laneCountOf, setTuringName, setTuringTable } from "../modules/turing/ops.ts";
-import { DRUM_HITS_FORMAT, hitOf } from "../modules/turing/drumhits.ts";
+import { DRUM_HITS_FORMAT, hitOf, hitValue } from "../modules/turing/drumhits.ts";
 import { decodeCondition, encodeCondition } from "../modules/sequencer/conditions.ts";
 import { parseNote } from "../ui/edit.ts";
 import { MIX_BLINK_MS } from "../modules/mix/view.ts";
@@ -2161,6 +2162,63 @@ export async function run(api: RackApi): Promise<void> {
       const px = (step: number): number[] => Array.from(cv().getContext("2d")!.getImageData(Math.floor(cv().width * (step + 0.5) / 4), cv().height - 2, 1, 1).data);
       const isRed = (p: number[]): boolean => p[0] > 200 && p[1] < 120 && p[2] < 120;
       check("drum hits: a step changed to no hit has a red button, an unchanged one without a hit not", isRed(px(0)) && !isRed(px(1)), `${px(0)} / ${px(1)}`);
+      // the selection edit on drum hits: set all (or a held A) gives the selected steps, or the whole lane, the hit and the velocity of the pressed step; a rubber band (or a
+      // held 1–8) bends the velocities of the hits near it, steps without a hit stay without
+      {
+        const holdKey = async (code: string, f: () => void): Promise<void> => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true }));
+          f();
+          window.dispatchEvent(new KeyboardEvent("keyup", { code, bubbles: true }));
+          await settle();
+        };
+        // (the engine's tape and the view the page edits from, at once: the headless page may draw the engine's view late)
+        let rev = 9200;
+        const tape = async (values: number[]): Promise<void> => {
+          turingBridge.current?.command(saved.track, "sequencer", { op: "tape", lane: 0, steps: values });
+          await settle();
+          rev++;
+          first().view.setActivity("sequencer", { rev, vrev: rev, rec: false, lanes: [{ steps: values.slice(), length: 4, head: -1 }, { steps: [0, 0, 0, 0], length: 4, head: -1 }], filled: [], active: 0, selected: 0,
+            node: { tapes: [], pos: 0, len: 4, lo: 0, hi: 3, playing: 0, pending: null, stored: null, at: [0, 0] } });
+        };
+        const kinds = (): string => steps().map((v) => { const h = hitOf(v); return h.kind === "none" ? "-" : `${h.kind[0]}${h.vel}`; }).join(" ");
+        const f100 = `f${hitOf(hitValue("fixed", 100)).vel}`;
+        await tape([0, 0, 0, 0]);
+        forgetTap();
+        await holdKey("KeyA", () => press(2, 0.98));
+        check("drum hits: a held A on a hit button gives every step of the lane the hit", kinds() === [f100, f100, f100, f100].join(" "), kinds());
+        const fifty = hitValue("fixed", 50);
+        await tape([0, fifty, 0, fifty]);
+        forgetTap();
+        await holdKey("KeyA", () => press(1, 0.05));
+        check("drum hits: a held A on a velocity gives every step that velocity, a step without a hit a fixed hit", /^f1[12]\d f1[12]\d f1[12]\d f1[12]\d$/.test(kinds()) && new Set(steps()).size === 1, kinds());
+        await tape([fifty, fifty, 0, fifty]);
+        forgetTap();
+        await holdKey("Digit1", () => press(1, 0.05));
+        const vel = (k: number): number => hitOf(steps()[k] ?? 0).vel;
+        check("drum hits: a held 1 bends the neighbours' velocities half way, a step without a hit stays without, the rest as it was",
+          vel(1) > 110 && Math.abs(vel(0) - (50 + vel(1)) / 2) <= 2 && steps()[2] === 0 && vel(3) === 50, kinds());
+        // the lane's own mode set all, on a selection of steps 0 and 1
+        first().view.setChain(setTuringTable(first().view.chain(), "sequencer", "selectionEdit", 0, 1));
+        await settle();
+        const selBtn = (): HTMLButtonElement => card("Sequencer").querySelector<HTMLButtonElement>('.tu-lane[data-lane="0"] .tu-selbtn')!;
+        selBtn().click();
+        {
+          const r = cv().getBoundingClientRect();
+          const pt = (step: number, buttons: number) => ({ clientX: r.left + r.width * (step + 0.5) / 4, clientY: r.top + r.height * 0.5, button: 0, buttons, pointerType: "mouse", pointerId: 74, bubbles: true });
+          cv().dispatchEvent(new PointerEvent("pointerdown", pt(0, 1)));
+          cv().dispatchEvent(new PointerEvent("pointermove", pt(1, 1)));
+          cv().dispatchEvent(new PointerEvent("pointerup", pt(1, 0)));
+        }
+        selBtn().click();
+        await tape([0, 0, 0, 0]);
+        forgetTap();
+        press(0, 0.98);
+        await settle();
+        check("drum hits: set all on a selection gives its steps the hit, the others not", kinds() === `${f100} ${f100} - -`, kinds());
+        card("Sequencer").querySelector<HTMLButtonElement>(".tu-clrsel")?.click();
+        first().view.setChain(setTuringTable(first().view.chain(), "sequencer", "selectionEdit", 0, 0));
+        await settle();
+      }
       // the tail cells as the steps: the button gives a fixed hit at 100, a press high in a cell a loud hit; nothing scaled as drum velocity
       {
         const tcv = (): HTMLCanvasElement => card("Sequencer").querySelector<HTMLCanvasElement>('.tu-lane[data-lane="0"] canvas.tu-tail')!;
@@ -2589,9 +2647,6 @@ export async function run(api: RackApi): Promise<void> {
       // (the selection edit is a setting of the lane: in the lane menu only, an item belongs to the narrowest scope it acts on)
       check("the lane menu holds the selection-edit mode", laneMode?.value === "1" || !!laneMode);
       document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-      rightClick(loop(0));
-      check("the step menu does not hold the lane's selection-edit setting", selectionMode() === null);
-      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       const originals = [[1000, 2000, 3000, 4000, 5000, 6000], [600, 500, 400, 300, 200, 100]];
       let revision = 0;
       const seed = (): void => {
@@ -2643,6 +2698,55 @@ export async function run(api: RackApi): Promise<void> {
       point("pointerup", 3, 8000, 0);
       check("rubber band keeps its original anchor and recalculates from the tape before the drag", read(0) === "1000,4500,8000,6500,5000,6000" && read(1) === originals[1].join(","), read(0));
       card("Sequence").querySelector<HTMLButtonElement>(".tu-clrsel")?.click();
+      // held keys: A sets the whole lane without a selection, 1–8 a rubber band moving that many steps on either side; the step menu holds the selection edit
+      const holding = (code: string, f: () => void): void => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true }));
+        f();
+        window.dispatchEvent(new KeyboardEvent("keyup", { code, bubbles: true }));
+      };
+      const tap = (): void => { point("pointerdown", 2, 8000); point("pointerup", 2, 8000, 0); };
+      api.flushHistory();
+      seed();
+      holding("KeyA", tap);
+      check("a held A sets the whole lane when no step is selected", read(0) === "8000,8000,8000,8000,8000,8000" && read(1) === originals[1].join(","), `${read(0)} / ${read(1)}`);
+      seed();
+      holding("Digit1", tap);
+      check("a held 1 is a rubber band that moves only the neighbours", read(0) === "1000,4500,8000,6500,5000,6000", read(0));
+      seed();
+      holding("Numpad2", tap);
+      check("a held 2 on the number pad moves two steps on either side", read(0) === "2667,5333,8000,7333,6667,6000", read(0));
+      seed();
+      tap();
+      check("without a held key and a selection only the step is drawn", read(0) === "1000,2000,8000,4000,5000,6000", read(0));
+      // a key held as the step menu opens: the value typed in it goes as that mode
+      const typeStep = (text: string): void => {
+        const field = rubberField("value");
+        if (!field) return;
+        field.value = text;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      };
+      seed();
+      holding("KeyA", () => rightClick(loop(0), 1.5 / 6));
+      typeStep("7000");
+      check("a value typed in a step menu opened with A held goes to the whole lane", read(0) === "7000,7000,7000,7000,7000,7000", read(0));
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      seed();
+      holding("Digit1", () => rightClick(loop(0), 2.5 / 6));
+      typeStep("8000");
+      check("a value typed in a step menu opened with 1 held moves the neighbours as a rubber band", read(0) === "1000,4500,8000,6500,5000,6000", read(0));
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      seed();
+      rightClick(loop(0), 2.5 / 6);
+      typeStep("8000");
+      check("a value typed in a step menu opened without a key goes to the step alone", read(0) === "1000,2000,8000,4000,5000,6000", read(0));
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      rightClick(loop(0));
+      const stepMode = selectionMode();
+      if (stepMode) choose(stepMode, "1");
+      check("the step menu holds the selection edit mode (for touch screens), the lane's own setting", stepMode?.value === "1" && first().view.chain().modules.find((x) => x.type === "sequence")?.tables?.selectionEdit?.[0] === 1,
+        document.querySelector(".popup:not(.flyout)")?.textContent?.slice(0, 200) ?? "no menu");
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       first().view.setChain(saved);
     }
 
@@ -6374,7 +6478,7 @@ export async function run(api: RackApi): Promise<void> {
       };
       const mod = (id: string): HTMLElement => row.el.querySelector<HTMLElement>(`.mod[data-id="${id}"]`)!;
       const snapshot: [string, () => string[], string[]][] = [
-        ["Turing step", () => rmenu(mod("turing").querySelector("canvas.tu-loop"), 0.05, 0.5), ["[value]", "---", "set default", "---", "lock step", "insert before", "insert after", "delete", "move here", "copy", "cut", "paste", "paste insert", "select all steps", "fill ▸", "---", "Help", "---", "Lane: 1 ▸", "Module: Turing ▸", "Track: Track 1 ▸", "Project ▸"]],
+        ["Turing step", () => rmenu(mod("turing").querySelector("canvas.tu-loop"), 0.05, 0.5), ["[value]", "---", "mode", "---", "set default", "---", "lock step", "insert before", "insert after", "delete", "move here", "copy", "cut", "paste", "paste insert", "select all steps", "fill ▸", "---", "Help", "---", "Lane: 1 ▸", "Module: Turing ▸", "Track: Track 1 ▸", "Project ▸"]],
         ["Turing lane", () => rmenu(mod("turing").querySelector(".tu-hd"), 0.05, 0.5), ["[name]", "[length]", "length mode", "[range]", "[display range]", "[defaults]", "---", "voice 1 ▸", "swatches", "the colour of the module", "gated", "---", "snap", "mode", "step display", "draw as", "show values", "show as", "[x-grid]", "[y-grid]", "column lock", "scale the bars to the range", "bars from", "lanes in view", "show hidden lanes", "---", "hide this lane", "export lane…", "import lane…", "duplicate lane", "export sequence…", "import sequence…", "---", "remove this lane", "---", "Help", "---", "Module: Turing ▸", "Track: Track 1 ▸", "Project ▸"]],
         ["Sequencer lead cell", () => rmenu(mod("sequencer").querySelector("canvas.tu-lead"), 0.2, 0.5), ["[value]", "---", "Help", "---", "Lane: 1 ▸", "Module: Sequencer ▸", "Track: Track 1 ▸", "Project ▸"]],
         ["Sequencer module", () => rmenu(mod("sequencer").querySelector(".mhead"), 0.02, 0.5), ["[name]", "[salt]", "---", "hide input slots", "show output slots", "swatches", "---", "[x-grid]", "[y-grid]", "write through", "lanes in view", "show hidden lanes", "common voice order", "---", "add group", "copy lanes", "paste lanes", "---", "add lane", "---", "connections ▸", "---", "save preset…", "load preset…", "initialize", "save as template", "---", "select this module", "select all modules", "unselect all", "copy", "cut", "paste after this module", "export selection…", "import before this module…", "import after this module…", "---", "add a module before ▸", "add a module after ▸", "move left", "move right", "collapse this module", "collapse all modules", "---", "remove this module", "---", "Help", "---", "Track: Track 1 ▸", "Project ▸"]],
@@ -7575,6 +7679,119 @@ export async function run(api: RackApi): Promise<void> {
       // Allow up to the editor’s full history capacity.
       for (let i = 0; i < 200 && !btn("Undo").disabled; i++) btn("Undo").click();
       check("enough undos lead back to the state the page was loaded in (an empty Track) and then Undo is off", chainText() === "[]" && btn("Undo").disabled, chainText());
+    }
+    // --- sparse redraws: a change redraws what it changes, a value in place, one module alone, the Track for structure ---
+    {
+      api.addStrip("Redraws");
+      const row = api.rows().at(-1)!;
+      let all = row.view.chain();
+      for (const k of MODULE_KINDS) if (!k.single || !all.modules.some((m) => m.type === k.type)) all = addModule(all, k.type, all.modules.length);
+      row.view.setChain(all);
+      const wrap = row.el.querySelector<HTMLElement>(".stripwrap")!;
+      const seen = { strips: 0, mods: 0 };
+      const mo = new MutationObserver(() => undefined);
+      mo.observe(wrap, { childList: true, subtree: true });
+      const tally = (): void => {
+        for (const r of mo.takeRecords()) for (const n of r.addedNodes) if (n instanceof HTMLElement) {
+          if (n.classList.contains("strip")) seen.strips++;
+          else if (n.classList.contains("mod")) seen.mods++;
+        }
+      };
+      /** what one change redrew: Tracks (a `.strip` put in) and modules (a `.mod` put into the Track) */
+      const redrawsOf = (f: () => void): { strips: number; mods: number } => {
+        tally();
+        seen.strips = seen.mods = 0;
+        f();
+        tally();
+        return { ...seen };
+      };
+      // (the Crossfader numbers its scene buttons for its menus: a new number at every drawing, no difference to see)
+      // (a field shows its value, not the attribute it was made with)
+      const html = (): string => {
+        for (const i of wrap.querySelectorAll<HTMLInputElement>(".chain input")) i.setAttribute("value", i.value);
+        // (and a canvas is sized when it is drawn: one drawn in place at once, a new one at the next frame)
+        return (wrap.querySelector(".chain")?.innerHTML ?? "").replace(/data-cf="cf\d+/g, 'data-cf="cf').replace(/(<canvas[^>]*?) width="\d+" height="\d+"/g, "$1");
+      };
+      const trackRedraw = (): void => { const c = row.view.chain(); row.view.setChain({ ...c, published: [...c.published] }); };
+      const base = row.view.chain();
+      const q = base.modules.find((m) => m.type === "quantizer")!;
+      const k0 = q.knobs[0];
+      const knobDone = redrawsOf(() => row.view.setChain(setKnob(base, q.id, k0.id, k0.value === k0.min ? k0.max : k0.min)));
+      check("redraws: a knob value set by setChain is drawn in place (no Track, no module redraw)", knobDone.strips === 0 && knobDone.mods === 0, JSON.stringify(knobDone));
+      row.view.setChain(base);
+      const grab = q.choices!.find((x) => x.id === "grab")!;
+      const choiceDone = redrawsOf(() => row.view.setChain(setChoice(base, q.id, "grab", grab.value === 0 ? 1 : 0)));
+      check("redraws: a choice of one module redraws that module alone", choiceDone.strips === 0 && choiceDone.mods === 1, JSON.stringify(choiceDone));
+      row.view.setChain(base);
+      // every small redraw looks as the Track redraw would: the first knobs and the choices of every kind of module (the clock's run and the devices left alone)
+      const wrong: string[] = [];
+      let small = 0;
+      trackRedraw();
+      row.view.setChain(base);
+      for (const m of base.modules) {
+        const edits: [string, (c: Chain) => Chain][] = [
+          ...m.knobs.filter((k) => !k.field).slice(0, 3).map((k): [string, (c: Chain) => Chain] => [`${m.type}.${k.id}`, (c) => setKnob(c, m.id, k.id, k.value === k.min ? k.max : k.min)]),
+          ...(m.choices ?? []).filter((x) => x.id !== "play" && x.id !== "device" && x.options.length > 1).map((x): [string, (c: Chain) => Chain] => [`${m.type}.${x.id}`, (c) => setChoice(c, m.id, x.id, (x.value + 1) % x.options.length)]),
+        ];
+        for (const [what, edit] of edits) {
+          // (the Track was drawn anew by the last `setChain(base)`: its published list differs from the drawing before)
+          const done = redrawsOf(() => row.view.setChain(edit(row.view.chain())));
+          if (done.strips === 0) {
+            small++;
+            const drawnSmall = html();
+            trackRedraw();
+            const full = html();
+            if (full !== drawnSmall) {
+              let at = 0;
+              while (at < full.length && full[at] === drawnSmall[at]) at++;
+              wrong.push(`${what} [${drawnSmall.slice(Math.max(0, at - 120), at + 60)}] vs [${full.slice(Math.max(0, at - 120), at + 60)}]`);
+            }
+          }
+          row.view.setChain(base);
+        }
+      }
+      check("redraws: a small redraw looks as the Track redraw would (every kind of module)", small > 100 && wrong.length === 0, `${small} small; ${wrong.join(", ")}`);
+      const qi = base.modules.indexOf(q);
+      const cableDone = redrawsOf(() => row.view.setChain(setConn(base, q.id, { slot: q.inputs[0].name }, { module: base.modules[qi - 1].id, out: base.modules[qi - 1].outputs[0] })));
+      check("redraws: a new cable redraws the Track", cableDone.strips === 1, JSON.stringify(cableDone));
+      row.view.setChain(base);
+      // a tap on a knob and a knob dragged and let go: the knob is drawn, nothing else
+      const dial = (): HTMLElement => Array.from(wrap.querySelectorAll<HTMLElement>(".chain > .mod")).find((e) => e.dataset.id === q.id)!.querySelector<HTMLElement>(".knob .knob-dial")!;
+      const press = (dy: number): void => {
+        const d = dial();
+        d.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, clientX: 50, clientY: 100 }));
+        if (dy) d.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 1, clientX: 50, clientY: 100 + dy }));
+        d.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 1, clientX: 50, clientY: 100 + dy }));
+      };
+      const tapDone = redrawsOf(() => press(0));
+      check("redraws: a tap on a knob redraws nothing", tapDone.strips === 0 && tapDone.mods === 0, JSON.stringify(tapDone));
+      const dragged = row.view.chain().modules.find((m) => m.id === q.id)!.knobs[0].value;
+      const dragDone = redrawsOf(() => press(-30));
+      check("redraws: a knob dragged and let go is drawn in place", dragDone.strips === 0 && dragDone.mods === 0 && row.view.chain().modules.find((m) => m.id === q.id)!.knobs[0].value !== dragged, `${JSON.stringify(dragDone)} ${dragged}`);
+      row.view.setChain(base);
+      // the selection is a class on the modules; a click in a Track that changes nothing draws nothing
+      const qCard = (): HTMLElement => Array.from(wrap.querySelectorAll<HTMLElement>(".chain > .mod")).find((e) => e.dataset.id === q.id)!;
+      const ctrlHead = (): void => {
+        const head = qCard().querySelector<HTMLElement>(".mhead")!;
+        head.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, ctrlKey: true, pointerId: 6, clientX: 10 }));
+        head.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, ctrlKey: true, pointerId: 6, clientX: 10 }));
+      };
+      const selDone = redrawsOf(ctrlHead);
+      check("redraws: a Ctrl+click selects with a class, no redraw", selDone.strips === 0 && selDone.mods === 0 && qCard().classList.contains("selected"), `${JSON.stringify(selDone)} ${qCard().className}`);
+      const unselDone = redrawsOf(ctrlHead);
+      check("redraws: a Ctrl+click again unselects, no redraw", unselDone.strips === 0 && !qCard().classList.contains("selected"), JSON.stringify(unselDone));
+      const clickDone = redrawsOf(() => {
+        const body = qCard().querySelector<HTMLElement>(".mbody")!;
+        body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 7, clientX: 30, clientY: 30 }));
+        body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0, pointerId: 7, clientX: 30, clientY: 30 }));
+      });
+      check("redraws: a click on a module redraws nothing", clickDone.strips === 0 && clickDone.mods === 0, JSON.stringify(clickDone));
+      // a menu is drawn alone: opened and dismissed, the Track stays
+      const menuDone = redrawsOf(() => qCard().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 40, clientY: 40 })));
+      check("redraws: opening a module menu redraws only the menu", menuDone.strips === 0 && menuDone.mods === 0 && wrap.querySelector(".popup") !== null, `${JSON.stringify(menuDone)} ${wrap.querySelector(".popup") !== null}`);
+      const closeDone = redrawsOf(() => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+      check("redraws: a menu dismissed by a click outside redraws nothing else", closeDone.strips === 0 && closeDone.mods === 0 && wrap.querySelector(".popup") === null, `${JSON.stringify(closeDone)} ${wrap.querySelector(".popup") !== null}`);
+      mo.disconnect();
     }
   } catch (e) {
     out.push(`FAIL exception ${e instanceof Error ? e.stack ?? e.message : String(e)}`);

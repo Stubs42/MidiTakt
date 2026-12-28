@@ -95,6 +95,20 @@ test("gate: long gates prolong: a trigger while the gate is open keeps it open, 
   assert.equal(noteOns(msgs).length, 1, "the gate never closes: one note");
 });
 
+test("gate: long gates ignore: a trigger while the gate is open is left out, the gate keeps its own length", () => {
+  // a gate of 500 ms on steps of 125 ms: the triggers of the 3 steps inside it do nothing, the next gate opens at the first trigger after it closed
+  let { c } = build();
+  c = setChoice(setKnob(setKnob(c, "gate", "threshold", 127), "gate", "length", 500), "gate", "long", 2);
+  const msgs = play(c, 96, (live, route) => {
+    for (let i = 0; i < 16; i++) {
+      live.nodeCommand("turing", { op: "own", cmd: { op: "set", lane: 0, at: i, value: 16383 } });
+      live.nodeCommand("turing", { op: "own", cmd: { op: "set", lane: 1, at: i, value: 8000 } });
+    }
+  });
+  const ons = noteOns(msgs).length;
+  assert.ok(ons >= 3 && ons <= 4, `one note for every fourth step or so (not 16 as retrigger, not 1 as prolong): ${ons}`);
+});
+
 test("gate: the length is in ms, never under the minimum; with bpm it is in 1/512 quarter notes", async () => {
   const { gateLengthMs } = await import("../../src/modules/gate/live.ts");
   assert.equal(gateLengthMs(null, 5), 20, "the minimum of the build");

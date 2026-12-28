@@ -35,7 +35,7 @@ export const gateDefinition: ModuleKind = valuesOnly(kind("gate", "Gate", "modul
     // the salt of its heat draws
     idKnob(),
   ],
-  // long gates: a trigger that comes while a gate is open ends it and starts a new one (retrigger: a new note) or only keeps it open for another length (prolong). It has a meaning only with a trigger cable
-  choices: [{ ...mkChoice("long", "long gates", ["retrigger", "prolong"]), plain: true, whenInput: { slot: "trigger", connected: true }, connectable: true }, { ...mkChoice("heat", "mode", ["threshold", "heat"]), plain: true, connectable: true }],
+  // long gates: a trigger that comes while a gate is open ends it and starts a new one (retrigger: a new note) or only keeps it open for another length (prolong), or is left out: the gate keeps its own length (ignore). It has a meaning only with a trigger cable
+  choices: [{ ...mkChoice("long", "long gates", ["retrigger", "prolong", "ignore"]), plain: true, whenInput: { slot: "trigger", connected: true }, connectable: true }, { ...mkChoice("heat", "mode", ["threshold", "heat"]), plain: true, connectable: true }],
   layout,
 })));

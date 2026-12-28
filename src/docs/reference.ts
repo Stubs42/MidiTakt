@@ -43,6 +43,11 @@ function valueText(k: Knob, v: number): string {
   return `${v}${k.unit ? ` ${k.unit}` : ""}`;
 }
 
+/** which value of a cable picks which option of a button (as `liveChoice` reads it: two options switch above 0, more take the value in 7 bit; offset and locked: the page on knobs) */
+function cableText(options: readonly string[]): string {
+  return options.length === 2 ? `a cable: 0 ${options[0]}, above 0 ${options[1]}` : `a cable: ${options.map((o, i) => `${i} ${o}`).join(", ")}`;
+}
+
 const TYPE_TEXT: Record<SlotType, string> = { gate: "gate", pitch: "pitch", event: "event", value: "value", sysex: "SysEx", midi: "MIDI" };
 
 /** the `## Reference notes` of a page: key → text. A key is a name (for each table the name is in) or `in name` / `out name` (only its input slot or output) */
@@ -88,7 +93,7 @@ export function referenceRows(type: string): { inputs: RefRow[]; controls: RefRo
     inputs: rows("in", m.inputs.map((s) => ({ name: s.name, what: TYPE_TEXT[s.type ?? typeOfName(s.name)] }))),
     controls: rows(undefined, [
       ...m.knobs.map((k) => ({ name: k.label, what: `${valueText(k, k.min)} … ${valueText(k, k.max)}, default ${valueText(k, k.value)}` })),
-      ...(m.choices ?? []).map((c) => ({ name: c.label, what: c.id === "device" ? "a MIDI port" : c.options.join(", ") })),
+      ...(m.choices ?? []).map((c) => ({ name: c.label, what: c.id === "device" ? "a MIDI port" : `${c.options.join(", ")}${c.connectable ? `; ${cableText(c.options)}` : ""}` })),
     ]),
     outputs: rows("out", m.outputs.map((o) => ({ name: o, what: TYPE_TEXT[m.outTypes?.[o] ?? typeOfName(o)] }))),
   };

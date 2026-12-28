@@ -45,7 +45,7 @@ export function gateLengths(c: Chain, at: number, ctx: LiveContext): number[] {
 /**
  * A Gate at its place in the strip: each voice ends when its length is over; the rise of the trigger opens the voices whose value passes; without a trigger a voice opens
  * at the rise of its value. A trigger that comes while a gate is open ends it and makes another one: the gate is low for this evaluation and opens again at the next, so
- * every trigger is a gate (a note) of its own; with `long` it only keeps the gate open for another length. A gate that rises samples `velocity` and holds it.
+ * every trigger is a gate (a note) of its own; with `long` it only keeps the gate open for another length (prolong) or is left out (ignore). A gate that rises samples `velocity` and holds it.
  */
 export function gateNode(c: Chain, at: number): LiveNode {
   const m = c.modules[at];
@@ -73,10 +73,10 @@ export function gateNode(c: Chain, at: number): LiveNode {
       const heatOn = liveChoice(c, at, "heat", ctx) === 1;
       const velocityOf = (x: number): number => (heatOn ? from7(scaleHit(to7(x))?.vel ?? 0) : x);
       const open = (g: GateVoice, length: number, velocity: number): void => {
-        if (g.high && liveChoice(c, at, "long", ctx) === 1) {
-          g.until = now + length;
-          return;
-        }
+        const long = g.high ? liveChoice(c, at, "long", ctx) : 0;
+        // prolong: the gate is kept open for another length; ignore: the trigger is left out, the gate ends at its own length
+        if (long === 1) g.until = now + length;
+        if (long !== 0) return;
         // (also for the gate that rises at the next evaluation: the value is the one of its trigger)
         g.velocity = velocity;
         if (g.high) {

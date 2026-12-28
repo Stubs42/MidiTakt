@@ -81,3 +81,11 @@ test("two controls of one name are one row with both kinds of values", () => {
   const html = referenceHtml("turing", new Map());
   assert.equal([...html.matchAll(/id="ref-length"/g)].length, 1);
 });
+
+test("a button that takes a cable says which value picks which option", async () => {
+  const { referenceRows } = await import("../../src/docs/reference.ts");
+  const long = referenceRows("gate").controls.find((r) => r.name === "long gates");
+  assert.equal(long?.what, "retrigger, prolong, ignore; a cable: 0 retrigger, 1 prolong, 2 ignore");
+  const heat = referenceRows("gate").controls.find((r) => r.name === "mode");
+  assert.equal(heat?.what, "threshold, heat; a cable: 0 threshold, above 0 heat");
+});

@@ -10,6 +10,9 @@ import { CURVE_HALF, curvePoints, curveValues } from "./curve.ts";
 
 const knob = (m: Module, id: string, fallback: number): number => m.knobs.find((k) => k.id === id)?.value ?? fallback;
 
+const titleOf = (m: Module, span: number, rise: number): string =>
+  `${m.title}: how likely a note is by its distance from the incoming note, -12 to +12 semitones (span ${span}, rise ${Math.round((rise / 127) * 100)} %); the line in the middle is the note itself`;
+
 /** The display of the bell curve: 2 knobs wide and 1 knob high. `set(_, [span, rise])` redraws it. */
 export function quantizerDisplay(mi: number, m: Module, id: string): ModuleDisplay {
   const unit = theme.grid.unit;
@@ -21,11 +24,13 @@ export function quantizerDisplay(mi: number, m: Module, id: string): ModuleDispl
     rows: 2 * unit.h,
     // the curve keeps the same distance from the frame on the left, the right and the top: as wide as a semitone
     pad: (4 * unit.w) / (2 * (CURVE_HALF + 1)),
-    title: `${m.title}: how likely a note is by its distance from the incoming note, -12 to +12 semitones (span ${knob(m, "span", 0)}, rise ${Math.round((knob(m, "rise", 64) / 127) * 100)} %); the line in the middle is the note itself`,
+    title: titleOf(m, knob(m, "span", 0), knob(m, "rise", 64)),
     data: { m: mi },
   });
   const draw = (span: number, rise: number): void => {
     w.setPoints(curvePoints(span, rise));
+    // (the title says span and rise too: a value drawn in place changes it)
+    w.el.title = titleOf(m, span, rise);
     // the weight of each semitone, for tests and for reading it off
     w.el.dataset.values = curveValues(span, rise).map((v) => Math.round(v * 100)).join(",");
   };

@@ -21,7 +21,7 @@ A cable can push a value past the knob's range: the knob then draws its value in
 
 ## Buttons
 
-Some buttons take a cable too: those that change what a module plays (a Clock's run, an Arp's order). A button with two options switches on above 0; one with more options takes the cable's value as the option (0, 1, 2 …). In **locked** the cable alone picks, and a click does nothing.
+Some buttons take a cable too: those that change what a module plays (a Clock's run, an Arp's order). A button with two options switches on above 0; one with more options takes the cable's value as the option (0, 1, 2 …, counted in 7 bit: 1 is 128 on the 14-bit scale; a value above the last option picks the last one). Each module's reference lists which value picks which option. In **offset** (a new cable starts in it) the cable counts on from the button's own option and comes round after the last: with *prolong* set, a value of 1 picks the option after it; a two-option button turns the other way while the cable is above 0. In **locked** the cable alone picks, and a click does nothing.
 
 ## Fields
 
